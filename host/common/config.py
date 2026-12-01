@@ -303,6 +303,10 @@ def validate_base_config(config: dict[str, Any]) -> None:
     # 순찰 스캔 스위치도 bool 이어야 한다 — 따옴표로 쓴 "false" 는 참이라 스캔이 켜진다.
     if not isinstance(fsm.get("patrol_scan_enabled"), bool):
         raise ConfigError("fsm.patrol_scan_enabled 는 true 또는 false 여야 함")
+    # 확정하지 못한 의심의 «확인 필요» 기준 — 0 이하면 «예» 없는 의심마다 기록이 남는다.
+    review_yes = fsm.get("fall_review_vlm_yes")
+    if not isinstance(review_yes, int) or isinstance(review_yes, bool) or review_yes <= 0:
+        raise ConfigError("fsm.fall_review_vlm_yes 는 양의 정수여야 함")
     # 정지선은 일반 추종과 쓰러짐 의심 접근이 따로 쓴다 (ADR-15 예외). 둘 다 양수여야 선다.
     for name in ("track_stop_dist_cm", "fall_track_stop_dist_cm"):
         value = fsm.get(name)

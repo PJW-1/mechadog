@@ -54,6 +54,7 @@ def parts(cfg: dict):
     vlm = OneSlotVlm()
     zone = SimpleNamespace(waiting=False)
     applied: list[Event] = []
+    records: list[tuple] = []
 
     def apply(event: Event, now_ms: int) -> bool:
         applied.append(event)
@@ -66,7 +67,7 @@ def parts(cfg: dict):
         escalation=escalation,
         vlm=vlm,
         apply=apply,
-        record=lambda *_: None,
+        record=lambda *args: records.append(args),
         zone_waiting=lambda: zone.waiting,
     )
     return SimpleNamespace(
@@ -76,6 +77,7 @@ def parts(cfg: dict):
         vlm=vlm,
         zone=zone,
         applied=applied,
+        records=records,
     )
 
 
@@ -126,9 +128,9 @@ def test_a_yes_asked_before_the_suspicion_is_not_counted(
     assert [r.detail["vlm_yes"] for r in timeouts] == [counted]
 
 
-def _answer(parts, at: int, value: bool = True) -> None:
-    """`at` 에 판독을 걸고 곧바로 `value` 로 답을 받는다."""
-    parts.monitor.ask(FRAME, at)
+def _answer(parts, at: int, value: bool = True, frame=FRAME) -> None:
+    """`at` 에 `frame` 으로 판독을 걸고 곧바로 `value` 로 답을 받는다."""
+    parts.monitor.ask(frame, at)
     parts.vlm.slot = _down(value)
     parts.monitor.take_reading(at + 50)
 
@@ -183,6 +185,53 @@ def test_yes_counting_rules(
         fall.watch(start + 50 + limit)
     timeouts = [r for r in caplog.records if getattr(r, "event", "") == "fall_suspect_timeout"]
     assert [r.detail["vlm_yes"] for r in timeouts] == [counted]
+
+
+@pytest.mark.parametrize("short", [1, 0], ids=["one-short", "enough"])
+def test_repeated_yes_without_the_rule_is_left_for_review_at_the_timeout(
+    parts, cfg: dict, short: int
+) -> None:
+    """규칙 확정 없이 제한 시간에 닿은 의심 — 센 «예» 가 `fsm.fall_review_vlm_yes` 이상이면
+    마지막 «예» 판독의 프레임으로 `fall_review_required` 를 남기고, 모자라면 아무것도 남기지
+    않는다. 어느 쪽이든 L3 로 가지 않고 순찰로 돌아간다 (ADR-47)."""
+    fall = parts.monitor
+    gap = int(cfg["fsm"]["fall_confirm_gap_ms"])
+    need = int(cfg["fsm"]["fall_review_vlm_yes"])
+    fall.suspect("yolox", T0)
+    frames = [SimpleNamespace(jpeg=f"yes-{n}".encode()) for n in range(need - short)]
+    for n, frame in enumerate(frames):
+        _answer(parts, T0 + 100 + n * gap, frame=frame)
+    last_no = SimpleNamespace(jpeg=b"no")
+    _answer(parts, T0 + 100 + len(frames) * gap, value=False, frame=last_no)
+    limit = int(cfg["fsm"]["fall_suspect_timeout_ms"])
+    fall.watch(T0 + limit)
+    assert not fall.suspected
+    assert Event.FALL_RESOLVED in parts.applied
+    assert Event.PERSON_DOWN not in parts.applied
+    assert parts.escalation.level is not Level.L3
+    if short:
+        assert parts.records == [], "«예» 가 모자란데 확인 필요를 남겼다"
+        return
+    assert len(parts.records) == 1
+    kind, frame, judgement = parts.records[0]
+    assert kind == "fall_review_required"
+    assert frame is frames[-1], "마지막 «예» 판독의 프레임이 아니다"
+    assert judgement["vlm_yes"] == need
+    assert judgement["rule_yes"] is False and judgement["fallen"] is False
+    assert judgement["status"] == "확인 필요"
+
+
+def test_a_suspicion_lost_before_the_timeout_leaves_no_review(parts, cfg: dict) -> None:
+    """«확인 필요» 는 제한 시간 경로에서만 남긴다 — 대상을 잃어 끝난 의심은 남기지 않는다."""
+    fall = parts.monitor
+    gap = int(cfg["fsm"]["fall_confirm_gap_ms"])
+    fall.suspect("yolox", T0)
+    for n in range(int(cfg["fsm"]["fall_review_vlm_yes"])):
+        _answer(parts, T0 + 100 + n * gap)
+    parts.behavior.event(Event.TARGET_LOST, now_ms=T0 + 5000)
+    fall.watch(T0 + 5000)
+    assert not fall.suspected
+    assert parts.records == []
 
 
 def test_a_dead_worker_frees_the_slot_without_a_verdict(parts, cfg: dict) -> None:

@@ -3991,6 +3991,43 @@ def test_an_unconfirmed_suspect_times_out_back_to_patrol(config: dict, clock: Fa
 
 
 @pytest.mark.usefixtures("unlock_modes")
+@pytest.mark.parametrize("extra", [-1, 0], ids=["one-short", "enough"])
+def test_repeated_vlm_yes_without_the_rule_is_recorded_for_review(
+    config: dict, clock: FakeClock, extra: int
+) -> None:
+    """카메라 쪽으로 세로로 누운 사람처럼 종횡비 규칙이 서지 않으면 교차검증 확정이 없다.
+    그래도 의심 중 VLM «예» 가 `fsm.fall_review_vlm_yes` 번 이상이면 제한 시간에
+    `fall_review_required` 를 남기고 순찰로 돌아간다 — L3 는 올리지 않는다 (ADR-47).
+    한 번 모자라면 아무것도 남기지 않는다."""
+    limit = int(config["fsm"]["fall_suspect_timeout_ms"])
+    gap = int(config["fsm"]["fall_confirm_gap_ms"])
+    need = int(config["fsm"]["fall_review_vlm_yes"])
+    spacing = gap // 100 + 2  # 판독 사이 «아니오» 수 — 다음 «예» 가 간격을 넘게 한다
+    script = [*([DOWN] + [UP] * spacing) * (need + extra), *[UP] * 400]
+    runtime, vision, _, recorded = _factory_runtime(config, clock, *script)
+    _floor(runtime, vision, 100, lying=True)  # 누움 후보로 의심에 든다 — 규칙 확정은 없다
+    levels = set()
+    for at in range(200, 100 + limit, 100):
+        _floor(runtime, vision, at)
+        levels.add(runtime.escalation.level)
+    _floor(runtime, vision, 100 + limit)
+    runtime.tick(200 + limit)
+    assert Level.L3 not in levels, "규칙 확정 없이 L3 로 올랐다"
+    assert runtime.behavior.state == "PATROL", "제한 시간이 지났는데 의심에 머문다"
+    assert runtime.escalation.level is Level.L0
+    reviews = [entry for kind, entry in recorded if kind == "fall_review_required"]
+    if extra < 0:
+        assert reviews == [], "«예» 가 모자란데 확인 필요를 남겼다"
+        return
+    assert len(reviews) == 1
+    judgement = reviews[0]["judgement"]
+    assert judgement["vlm_yes"] == need
+    assert judgement["rule_yes"] is False
+    assert judgement["reason"] == "repeated_vlm_yes"
+    assert "person_fallen" not in [kind for kind, _ in recorded]
+
+
+@pytest.mark.usefixtures("unlock_modes")
 def test_confirming_a_fall_alarm_returns_to_patrol(config: dict, clock: FakeClock) -> None:
     """관제 확인(`confirm_alarm`) → 파란 눈 + 순찰 복귀 (S4). 누운 사람은 스스로 떠나지 않는다."""
     runtime, vision, _, _ = _factory_runtime(config, clock, *[DOWN] * 50)

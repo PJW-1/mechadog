@@ -179,6 +179,19 @@ def test_patrol_scan_switch_must_be_a_bool(cfg: dict, value: object) -> None:
         validate_base_config(broken)
 
 
+@pytest.mark.parametrize("value", [0, -1, 1.5, True, None])
+def test_fall_review_threshold_must_be_a_positive_int(cfg: dict, value: object) -> None:
+    """0 이하면 «예» 없는 의심마다 확인 필요가 남는다 — 양의 정수만 받는다."""
+    from copy import deepcopy
+
+    from host.common.config import validate_base_config
+
+    broken = deepcopy(cfg)
+    broken["fsm"]["fall_review_vlm_yes"] = value
+    with pytest.raises(ConfigError, match="fall_review_vlm_yes"):
+        validate_base_config(broken)
+
+
 @pytest.mark.parametrize("key", ["track_stop_dist_cm", "fall_track_stop_dist_cm"])
 @pytest.mark.parametrize("value", [0, -1, None])
 def test_stop_distances_must_be_positive(cfg: dict, key: str, value: object) -> None:
