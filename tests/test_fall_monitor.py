@@ -133,29 +133,49 @@ def _answer(parts, at: int, value: bool = True) -> None:
     parts.monitor.take_reading(at + 50)
 
 
-def test_yes_counting_skips_the_entry_yes_and_the_gap_and_survives_a_no(
-    parts, cfg: dict, caplog: pytest.LogCaptureFixture
+@pytest.mark.parametrize(
+    ("entry_by_vlm", "answers", "counted"),
+    [
+        # 의심에 들게 한 «예» 는 세지 않고 간격의 기준이 된다 — 그 간격 안의 «예» 도 세지 않는다.
+        (True, [(0.5, True)], 0),
+        # 센 «예» 뒤 간격 안의 «예» 는 세지 않는다.
+        (False, [(0.0, True), (0.5, True)], 1),
+        # 사이에 «아니오» 가 와도 센 것은 이어진다.
+        (False, [(0.0, True), (0.5, False), (1.1, True)], 2),
+    ],
+    ids=["entry-yes-is-only-the-baseline", "gap-after-a-counted-yes", "a-no-does-not-reset"],
+)
+def test_yes_counting_rules(
+    parts,
+    cfg: dict,
+    caplog: pytest.LogCaptureFixture,
+    entry_by_vlm: bool,
+    answers: list[tuple[float, bool]],
+    counted: int,
 ) -> None:
-    """의심 중 «예» 를 세는 규칙 — 의심에 들게 한 «예» 는 세지 않고 간격의 기준만 된다.
-    `fsm.fall_confirm_gap_ms` 안에 건 «예» 는 세지 않고, 사이에 «아니오» 가 와도 센 것은 이어진다.
-    센 횟수는 제한 시간 로그(`fall_suspect_timeout` 의 `vlm_yes`)로 본다."""
+    """의심 중 «예» 를 세는 규칙. 규칙마다 어기면 최종 횟수가 달라지는 순서로 묻고,
+    센 횟수는 제한 시간 로그(`fall_suspect_timeout` 의 `vlm_yes`)로 본다.
+    간격은 `fsm.fall_confirm_gap_ms` 의 배수로 적는다."""
     fall = parts.monitor
-    every = int(cfg["vision"]["vlm"]["patrol_interval_ms"])
     gap = int(cfg["fsm"]["fall_confirm_gap_ms"])
-    fall.ask(FRAME, T0)  # 첫 순찰 판독 시각을 잡는다
-    entry = T0 + every
-    _answer(parts, entry)  # 순찰 판독 «예» 로 의심에 든다 — 세지 않는다
+    if entry_by_vlm:
+        fall.ask(FRAME, T0)  # 첫 순찰 판독 시각을 잡는다
+        start = T0 + int(cfg["vision"]["vlm"]["patrol_interval_ms"])
+        _answer(parts, start)  # 순찰 판독 «예» 로 의심에 든다
+        base = start
+    else:
+        start = T0
+        fall.suspect("yolox", start)
+        base = start + 100
     assert fall.suspected
-    _answer(parts, entry + gap // 2)  # 진입 «예» 와 간격 안 — 세지 않는다
-    _answer(parts, entry + gap)  # 1
-    _answer(parts, entry + gap + gap // 2, value=False)  # «아니오» — 센 것을 지우지 않는다
-    _answer(parts, entry + 2 * gap)  # 2
+    for fraction, value in answers:
+        _answer(parts, base + int(fraction * gap), value)
     assert not fall.confirmed
     limit = int(cfg["fsm"]["fall_suspect_timeout_ms"])
     with caplog.at_level(logging.INFO, logger="mechadog.runtime"):
-        fall.watch(entry + 50 + limit)
+        fall.watch(start + 50 + limit)
     timeouts = [r for r in caplog.records if getattr(r, "event", "") == "fall_suspect_timeout"]
-    assert [r.detail["vlm_yes"] for r in timeouts] == [2]
+    assert [r.detail["vlm_yes"] for r in timeouts] == [counted]
 
 
 def test_a_dead_worker_frees_the_slot_without_a_verdict(parts, cfg: dict) -> None:
