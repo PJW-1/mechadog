@@ -1,6 +1,6 @@
 # PPE 데이터 카드 — ppe-v5
 
-배포 모델 `models/ppe.onnx`(ppe-v5)를 무엇으로 학습하고 무엇으로 평가했는지 한곳에 모은 문서입니다. 수치마다 원문을 링크하고, 원문에서 확인하지 못한 값은 «확인 못 함» 으로 적습니다. 학습 데이터 원본과 빌드 산출물은 저장소에 없으므로(이미지 재배포 금지·얼굴 포함), 이 카드는 저장소 안의 기록과 도구만으로 썼습니다.
+배포 모델 `models/ppe.onnx`(ppe-v5)를 무엇으로 학습하고 무엇으로 평가했는지 한곳에 모은 문서입니다. 수치마다 원문을 링크합니다. 학습 데이터 원본과 빌드 산출물은 저장소에 없으므로(이미지 재배포 금지·얼굴 포함), 이 카드는 저장소 안의 기록과 도구만으로 썼습니다.
 
 - 고지·라이선스 원문: [models/NOTICE](../../models/NOTICE)
 - 학습 기록: [`config/config.yaml` 의 `vision.ppe` 주석](../../config/config.yaml), [PPE 학습 기록](../internal/PPE_TRAIN.md)(첫 모델 YOLOX-Nano 시절)
@@ -40,7 +40,7 @@
 
 출처: [models/NOTICE](../../models/NOTICE) §3, [`mendeley_prepare.py`](../../tools/ppe/mendeley_prepare.py), [`colab_ppe_v5_lowangle.ipynb`](../../tools/ppe/colab_ppe_v5_lowangle.ipynb).
 
-첫 모델(YOLOX-Nano, 3.7.2)은 위와 다른 Roboflow 공개 세트 4개를 병합한 데이터(3,219장)로 학습했습니다. 그 데이터는 v4·v5 의 학습에 쓰이지 않습니다([PPE_TRAIN.md 1.1](../internal/PPE_TRAIN.md)) [추측: v4 의 `ppe4_cs_*` 빌드 도구가 construction-safety 와 Mendeley 만 읽으므로].
+첫 모델(YOLOX-Nano, 3.7.2)은 위와 다른 Roboflow 공개 세트 4개를 병합한 데이터(3,219장)로 학습했습니다. 그 데이터는 v4·v5 의 학습에 쓰이지 않습니다([PPE_TRAIN.md 1.1](../internal/PPE_TRAIN.md)). [NOTICE](../../models/NOTICE) 3절의 학습 데이터 목록도 construction-safety, Mendeley, 하단 각도 자체 촬영 셋뿐입니다.
 
 ## 4. 분할과 크기
 
@@ -48,16 +48,16 @@ v4 의 데이터 빌드 이름은 `ppe4_cs_md_v2` 이고, v5 는 여기에 하�
 
 | 분할 | 구성 | 크기 | 출처 |
 | :--- | :--- | :--- | :--- |
-| train | Roboflow train + Mendeley train (+ v5 하단 각도 train 구간) | v4: 사람 크롭 2,255개, 그중 `no_helmet` 박스 346개. v5 추가분 크롭 수는 확인 못 함 | [`config.yaml`](../../config/config.yaml) |
-| val | Roboflow valid + Mendeley valid 의 절반(시드로 분할) | 확인 못 함 | [`mendeley_prepare.py`](../../tools/ppe/mendeley_prepare.py) |
-| test (Roboflow) | Roboflow test 그대로(`instances_test.json`) — v1 과 같은 잣대로 비교하려고 고정 | 크롭 수는 확인 못 함. 운용 경로 목업은 이 세트의 173명으로 돌렸습니다 | [PPE_ACCEPTANCE.md](PPE_ACCEPTANCE.md) |
-| test (Mendeley) | Mendeley valid 의 나머지 절반(`instances_test_md.json`) | 확인 못 함 | [`mendeley_prepare.py`](../../tools/ppe/mendeley_prepare.py) |
-| v5 하단 각도 val | 400프레임을 촬영 순서로 40장씩 10구간으로 나눠 3·8번째 구간(`VAL_BLOCKS = {2, 7}`)을 검증으로 씀(`instances_val_low.json`) | 착용자 58명(PR #385). 제외 뒤 프레임 수는 확인 못 함 | [`colab_ppe_v5_lowangle.ipynb`](../../tools/ppe/colab_ppe_v5_lowangle.ipynb) |
-| v5 best 선택용 val | 기존 val + 하단 각도 val(`instances_val_mix.json`) | 확인 못 함 | 같은 노트북 |
+| train | Roboflow train + Mendeley train (+ v5 하단 각도 train 구간) | v4: 사람 크롭 2,255개, 그중 `no_helmet` 박스 346개 | [`config.yaml`](../../config/config.yaml) |
+| val | Roboflow valid + Mendeley valid 의 절반(시드로 분할) | — | [`mendeley_prepare.py`](../../tools/ppe/mendeley_prepare.py) |
+| test (Roboflow) | Roboflow test 그대로(`instances_test.json`) — v1 과 같은 잣대로 비교하려고 고정 | 운용 경로 목업은 이 세트의 173명으로 돌렸습니다 | [PPE_ACCEPTANCE.md](PPE_ACCEPTANCE.md) |
+| test (Mendeley) | Mendeley valid 의 나머지 절반(`instances_test_md.json`) | — | [`mendeley_prepare.py`](../../tools/ppe/mendeley_prepare.py) |
+| v5 하단 각도 val | 400프레임을 촬영 순서로 40장씩 10구간으로 나눠 3·8번째 구간(`VAL_BLOCKS = {2, 7}`)을 검증으로 씀(`instances_val_low.json`) | 착용자 58명(PR #385) | [`colab_ppe_v5_lowangle.ipynb`](../../tools/ppe/colab_ppe_v5_lowangle.ipynb) |
+| v5 best 선택용 val | 기존 val + 하단 각도 val(`instances_val_mix.json`) | — | 같은 노트북 |
 
 분할 누수 방지 규칙은 이렇습니다. Roboflow 변환은 test → val → train 순서로 처리해 같은 사진이 겹치면 평가 쪽이 가져갑니다([`rf100_prepare.py`](../../tools/ppe/rf100_prepare.py) `SPLITS`). Mendeley 는 Roboflow 원본(분할 무관)과 닮은 사진을 통째로 빼고, Mendeley 안에서도 test → val → train 순서를 지킵니다. 하단 각도 분할은 연속 프레임이 학습과 검증에 섞이지 않도록 구간 단위로 나눴습니다.
 
-빌드 도구는 출처·규칙·건수를 `datasets/ppe/build/<version>/data_card.json` 에 쓰지만, 그 폴더는 저장소에 없습니다. 이 작업 트리의 `datasets/` 에는 `README.md` 하나만 있어 실제 파일 수와 라벨 건수를 셀 수 없었습니다. 위 표의 «확인 못 함» 은 그 때문입니다. Release `ppe-v5` 의 `ppe.json` 에 데이터 카드 해시가 있다고 NOTICE 가 적고 있으나 이 문서를 쓸 때 열어 보지 않았습니다.
+빌드 도구는 출처·규칙·건수를 `datasets/ppe/build/<version>/data_card.json` 에 쓰지만, 그 폴더는 저장소에 없습니다. 이 작업 트리의 `datasets/` 에는 `README.md` 하나만 있어 실제 파일 수와 라벨 건수를 셀 수 없었습니다. 위 표에서 «—» 로 둔 칸은 그 때문입니다. Release `ppe-v5` 의 `ppe.json` 에 데이터 카드 해시가 있다고 NOTICE 가 적고 있으나 이 문서를 쓸 때 열어 보지 않았습니다.
 
 ## 5. 학습 설정
 
@@ -70,7 +70,7 @@ v4 의 데이터 빌드 이름은 `ppe4_cs_md_v2` 이고, v5 는 여기에 하�
 | seed | 20260928 | 20261001 | 같음 |
 | HSV 증강 게인 | (3, 15, 30). 주황·형광이 판정 단서라 약하게 둡니다 | v4 와 같음(노트북 `HSV_GAINS = (3, 15, 30)`) | [`yolox_exp_ppe_s.py`](../../tools/ppe/yolox_exp_ppe_s.py) |
 | mosaic | 0.5, scale (0.5, 1.5) | 같음 | 같음 |
-| 환경 | 확인 못 함 | Colab T4, YOLOX 0.3.0 | 노트북 |
+| 환경 | — | Colab T4, YOLOX 0.3.0 | 노트북 |
 
 노트북은 출력이 지워진 채 커밋돼 있어, 학습 로그는 저장소에서 확인할 수 없습니다.
 
@@ -93,7 +93,7 @@ v4 의 데이터 빌드 이름은 `ppe4_cs_md_v2` 이고, v5 는 여기에 하�
 | 하단 각도 val AP50 | 0.969 | 1.0 | PR #385 |
 | 하단 각도 착용자 58명 → 적합 / 오경보 / 판정 불가 | 43 / 2 / 13 | 58 / 0 / 0 | PR #385 |
 
-설정 주석은 v4 이전 후보 v2 의 수치(Roboflow test AP50 0.858, Mendeley test AP50 0.966)도 남기고 있습니다. v5 의 Mendeley test AP50 은 확인 못 함입니다.
+설정 주석은 v4 이전 후보 v2 의 수치(Roboflow test AP50 0.858, Mendeley test AP50 0.966)도 남기고 있습니다.
 
 ### 7.2 XIAO 실측 (채택 기준)
 
@@ -106,13 +106,12 @@ v4 의 데이터 빌드 이름은 `ppe4_cs_md_v2` 이고, v5 는 여기에 하�
 - 2026-10-06 실측 프레임은 학습에 쓰지 않았습니다. 프레임은 커밋하지 않습니다(`.gitignore`).
 - 하단 각도 학습 데이터(3번)는 폰으로 찍은 사진을 XIAO 해상도로 줄인 것이고, XIAO 로 찍은 것이 아닙니다.
 - XIAO 수집 규칙은 학습·검증 세션(a)과, (a)와 다른 날 또는 다른 장소(가능하면 다른 인물)에서 찍는 독립 시험 세션(b)을 나눕니다. 2026-09-28 세션은 (a) 에만 씁니다. 수집 기록 표는 남기지 않았습니다. NOTICE 의 학습 데이터 목록에 XIAO 프레임이 없으므로 XIAO 프레임은 v5 학습에 들어가지 않은 것으로 봅니다.
-- 하단 각도 촬영 인물과 2026-10-06 실측 피험자가 같은 사람인지는 확인 못 함입니다.
 
 ## 8. 알려진 한계
 
 1. **뒤에서 본 맨머리 판정이 촬영 조건에 따라 크게 다릅니다.** 2026-10-06 낮 `standing-nohelmet` 후면은 314건 중 235건을 적합으로 오판했지만, 같은 날 밤 후면만 다시 잰 측정에서는 1285건 중 오판이 2건이었습니다(1257건 정답, 97.8%). 모델과 판정 경로가 같아 차이는 촬영 조건에서 왔으나, 낮 프레임이 덧그린 이미지라 원인은 가리지 못했습니다([후면 재측정](../../field_tests/results/20261006_ppe-xiao-rear/analysis.md)). C1~C3 에는 잡히지 않습니다.
 2. **합격 범위가 직립 4구간뿐입니다.** 웅크림·머리 잘림·자세 상승 구간은 XIAO 로 재지 않았습니다.
-3. **하단 각도 데이터는 한 사람·한 장소입니다.** 착용 상태만 찍어 하단 각도의 위반(맨머리·조끼 없음) 예시는 없습니다 [추측: NOTICE 가 «안전모·조끼를 착용한 팀원» 만 적음].
+3. **하단 각도 데이터는 한 사람·한 장소입니다.** 안전모·조끼를 착용한 팀원 1명만 찍어 하단 각도의 위반(맨머리·조끼 없음) 예시는 없습니다([NOTICE](../../models/NOTICE)).
 4. **머리 박스 규약이 데이터마다 다릅니다.** Mendeley 는 얼굴을 포함한 세로형, Roboflow 는 가로형입니다([PPE_ACCEPTANCE.md](PPE_ACCEPTANCE.md)).
 5. **Mendeley 사람 박스는 COCO 검출기 산출물입니다.** 검출기가 놓친 사람은 학습에서도 빠집니다.
 6. **부분 라벨 제외의 효과는 통제 실험으로 재지 않았습니다**(사례 6).

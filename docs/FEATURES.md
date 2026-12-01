@@ -245,7 +245,7 @@ flowchart TD
   R -->|아직 규칙 확정 전| T{"의심 20초가 지났나?"}
   RV --> T
   T -->|아니요| R
-  T -->|예| Y{"의심 중 VLM 예가 2회 이상인가?"}
+  T -->|예| Y{"의심 중 VLM 예 2회 이상 · 이번 의심에 교차검증 결과 없음?"}
   Y -->|예| RV2["마지막 예 프레임을 fall_review_required 로 기록 · 순찰 복귀"]
   Y -->|아니요| RES["FALL_RESOLVED · 순찰 복귀 · 쿨다운 20초"]
 ```
@@ -254,7 +254,7 @@ flowchart TD
 | :--- | :--- | :--- | :--- |
 | 누움 후보 | 박스 가로÷세로 1.5 이상, 중심 이동 20px 이하 | `vision.fallen.aspect_ratio` · `vision.fallen.still_threshold_px` | [ADR-42](DECISIONS.md#adr-42) · [쓰러짐 규칙 실기](../field_tests/results/20260923_person-down/summary.md) |
 | 확정 | 정지 3000ms 를 채운 프레임의 같은 JPEG 에 VLM `person_down` «예», 판독 상한 3000ms | `vision.fallen.confirm_ms` · `vision.vlm.budget_ms` | [ADR-47](DECISIONS.md#adr-47) · [현장 실측](evidence/measurements/2026-10-06-field-patrol.md#3-사건과-전압-관측) |
-| 확인 필요 | 의심 시간이 끝날 때까지 확정이 없고, 의심 중 «예» 가 2회 이상 | `fsm.fall_review_vlm_yes` | [ADR-47](DECISIONS.md#adr-47) |
+| 확인 필요 (반복 판독) | 의심 시간이 끝날 때까지 확정이 없고, 의심 중 «예» 가 2회 이상이며, 이번 의심에 교차검증 결과가 없을 때. 관제에는 «VLM 반복 판독 (규칙 확정 없음)» 으로 표시 | `fsm.fall_review_vlm_yes` · `fsm.fall_confirm_gap_ms` | [ADR-47](DECISIONS.md#adr-47) |
 | 의심 중 접근 정지 거리 | 기본 40cm, mechdog-02 150cm | `fsm.fall_track_stop_dist_cm` | [ADR-40](DECISIONS.md#adr-40) · [ADR-47](DECISIONS.md#adr-47) |
 | 의심 제한 · 쿨다운 · 대상 상실 | 20000ms · 20000ms · 5초 (상실로 끝나면 쿨다운 없음) | `fsm.fall_suspect_timeout_ms` · `fsm.fall_resuspect_cooldown_ms` · `fsm.target_lost_timeout_s` | [ADR-42](DECISIONS.md#adr-42) |
 | 순찰 중 판독 주기 | 2000ms 마다 `person_down` 한 항목 | `vision.vlm.patrol_interval_ms` | [ADR-42](DECISIONS.md#adr-42) |
@@ -265,8 +265,8 @@ flowchart TD
 
 카메라 쪽으로 세로로 누운 사람은 박스가 가로로 넓어지지 않아 누움 규칙이 서지 않는다. «확인 필요» 기록은 그런 자세를 L3 없이 관제에 올리기 위한 것이고, 교차검증 불일치·판독 실패·시간 초과도 같은 `fall_review_required` 사건으로 남는다.
 
-- 코드: `host/behavior/fall_monitor.py` 의 `FallMonitor.suspect` · `FallMonitor.watch` · `FallMonitor._cross_result`, `host/vision/person.py` 의 `FallenGate.observe`
-- 시험: tests/test_fall_monitor.py · tests/test_fallen_gate.py · tests/test_ppe_test_mode.py
+- 코드: `host/behavior/fall_monitor.py` 의 `FallMonitor.suspect` · `FallMonitor.watch` · `FallMonitor._cross_result` · `FallMonitor._review_repeated_yes`, `host/vision/person.py` 의 `FallenGate.observe`
+- 시험: tests/test_fall_monitor.py · tests/test_fallen_gate.py · tests/test_ppe_test_mode.py · tests/test_runtime.py
 
 ### VLM 판독
 
@@ -344,7 +344,7 @@ Host PC 런타임이 로봇 상태, 판정 영상, 사건을 웹 관제 화면�
 # 로봇 운용 런타임 + 관제 서버 (http://127.0.0.1:8000/)
 python -m host.runtime --device mechdog-02 --mode factory --dashboard-port 8000
 # LiDAR 순찰까지 함께 돌릴 때
-python -m host.runtime --device mechdog-02 --mode factory --lidar-device <LiDAR 중계 노드 id> --dashboard-port 8000
+python -m host.runtime --device mechdog-02 --mode factory --lidar-device lidar-<중계 보드 MAC 12자리> --dashboard-port 8000
 # 로봇 없이 구역·동선만 편집 (http://127.0.0.1:8003/glass-preview/?view=zones)
 python -m host.dashboard.preview --device mechdog-02 --port 8003
 ```
@@ -361,7 +361,7 @@ flowchart TD
   UI --> CMD{"/api/command/* 중 무엇인가?"}
   CMD -->|estop| ES["틱을 기다리지 않고 즉시 송신 · 어떤 상태에서도"]
   CMD -->|reset| RS["확인 창 뒤 RESET_SAFE · 로봇 래치 보고로만 해제"]
-  CMD -->|alarm| AL["L3 경보 해제 · F 는 풀지 않음"]
+  CMD -->|alarm| ALARM["L3 경보 해제 · F 는 풀지 않음"]
   UI --> HI["사건 이력 · 검토 저장"]
 ```
 

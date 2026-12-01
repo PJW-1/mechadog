@@ -341,7 +341,7 @@ def validate_base_config(config: dict[str, Any]) -> None:
         if value >= 0:
             raise ConfigError(
                 f"{section}.{name}({value}) 가 0 이상이다 — 고개를 드는 자세는 음수다"
-                " (양수 pitch 는 앞이 내려간다 · PROTOCOL 2절, 2026-09-15 실측)"
+                " (양수 pitch 는 앞이 내려간다 · PROTOCOL 3절 부호 규약, 2026-09-15 실측)"
             )
 
     track = config["localization"].get("track")
