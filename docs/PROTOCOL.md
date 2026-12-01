@@ -1,43 +1,64 @@
-# 통신 프로토콜 정본
+# 통신 프로토콜
 
-> **이 문서와 [LiDAR 링크 확장](PROTOCOL_LIDAR.md)이 정본이다.** 송신(Python)과
-> 수신(C++ 펌웨어)은 두 문서만 보고 구현한다. 스키마는 팀장이 결정하여 전파한다.
-> 합의 대상이 아니다.
->
-> 상세 배경과 설계 근거는 [PRD FR-5](internal/PRD_Physical_AI_Guard_Robot.md) 참조.
+이 문서는 Host PC, 로봇(MechDog ESP32), 카메라(XIAO), LiDAR 중계 노드, ROS2 컨테이너 사이의 메시지 규약이다. 송신(Python)과 수신(C++ 펌웨어)은 이 문서를 보고 구현하고, 같은 정본 픽스처로 검증한다([10절](#10-픽스처와-검증)).
 
----
+## 1. 링크 한눈에
 
-## 1. 전송 계층
+```mermaid
+flowchart LR
+    HOST["Host PC"] -->|"명령 UDP 5001 · 10Hz"| DOG["MechDog ESP32"]
+    DOG -->|"텔레메트리 UDP 5101 · 10Hz"| HOST
+    XIAO["XIAO 카메라"] -->|"MJPEG 81 · 음성 82"| HOST
+    RELAY["LiDAR 중계 노드"] -->|"SCAN UDP 5201"| HOST
+    HOST -->|"SCAN 복사 5203 · ODOM 5204"| ROS["ROS2 컨테이너"]
+    ROS -->|"MAP_POSE 5205"| HOST
+```
 
-| 링크 | 방향 | 프로토콜 | 주기 |
-| :--- | :--- | :--- | :--- |
-| 제어 명령 | Host PC → MechDog ESP32 | UDP | **10 Hz 고정** |
-| 텔레메트리 | MechDog ESP32 → Host PC | UDP | 10 Hz |
-| 영상 | XIAO → Host PC | HTTP MJPEG | 25 fps 상한 (NFR-1.3 하한 15 fps) |
-| 음성 | XIAO → Host PC | HTTP chunked PCM16LE (포트 82 `/audio`) | 16 kHz 모노 연속 스트림 |
-| LiDAR 스캔 `[Phase 2]` | 중계 ESP32 → Host PC | UDP | **회전 9.9 Hz** (실측 · 아래) |
+| 링크 | 방향 | 전송 | 포트 (설정 키) | 주기 |
+| :--- | :--- | :--- | :--- | :--- |
+| 제어 명령 | Host → MechDog | UDP | 5001 (`network.cmd_port`) | 10Hz 고정 (`network.cmd_rate_hz`) |
+| 텔레메트리 | MechDog → Host | UDP | 5101 (`network.telemetry_port`) | 10Hz (`network.telemetry_rate_hz`) |
+| 영상 | XIAO → Host | HTTP MJPEG | 81 (`network.vision_stream_port`) · 상태 80 (`network.vision_control_port`) | 25fps 상한 |
+| 음성 | XIAO → Host | HTTP chunked PCM16LE `GET /audio` | 82 (펌웨어 `kAudioPort`) | 16kHz 모노 연속 |
+| LiDAR 스캔 `SCAN` | 중계 노드 → Host | UDP | 5201 (`lidar.scan_port`) | 회전 약 9.90Hz, 한 회전을 여러 데이터그램으로 나눔 |
+| 스캔 복사 | Host → ROS2 컨테이너 | UDP | 5203 (`lidar.scan_forward_port`) | 받은 바이트 그대로 |
+| 오도메트리 `ODOM` | Host → ROS2 컨테이너 | UDP | 5204 (`lidar.odom_port`) | 10Hz (`lidar.odom_rate_hz`) |
+| 지도 자세 `MAP_POSE` | ROS2 컨테이너 → Host | UDP | 5205 (`lidar.map_pose_port`) | 브리지 발행 주기 |
 
-> **LiDAR 회전 속도는 실측이 정본이다** (2026-09-30 · 팀장 확정).
-> 2026-09-29 에 기체02(`lidar-b03fd35ee950`)에서 저장소 조립기로 잰 회전은
-> **9.90 Hz**, ROS2 `/scan` 토픽은 **9.919 Hz** 였다. LD19 의 공칭 10 Hz 와도 맞는다.
-> 중계 노드는 한 회전을 여러 섹터로 쪼개 보내므로 **패킷 도착은 초당 약 70개**(간격 14.4 ms)로 더 잦다 —
-> 그 둘을 섞지 않는다.
+포트는 모두 달라야 한다. 같은 포트를 쓰면 한 소켓에 두 스키마가 섞여 서로를 «모르는 타입» 으로 폐기한다. `test_lidar_scan_port_differs_from_the_other_links` 와 설정 로더가 이를 막는다.
 
-> **음성 스트림** ([ADR-38](DECISIONS.md#adr-38)) — XIAO 비전 펌웨어의 포트 82 `GET /audio` 는
-> `Content-Type: audio/L16;rate=16000;channels=1` 로 PCM16LE 모노를 끊지 않고 흘려보낸다. 인자 `?gain=0..4`(왼쪽 시프트, 기본 2).
-> 한 번에 한 클라이언트다. 마이크 초기화에 실패하면 `503` 과 `{"ok":false,"error":"mic unavailable"}` 로 답하고 영상은 계속 낸다.
-> 펌웨어는 스트림 중 5초마다 시리얼에 `AUDIO_STATS`(전송률·샘플률·DMA 넘침·최대 전송 시간·rms)를 남긴다.
-> 받는 쪽은 `voice_pipeline.py --xiao <IP>`(`xiao_mic.py`)다.
->
-> 제어 명령은 **변화가 없어도 계속 보낸다.** 수신측 타임아웃(600ms)을 갱신하는 것이
-> 곧 "링크가 살아 있다"는 신호이기 때문이다. 별도 하트비트를 두지 않는다.
+## 2. 공통 규칙
 
----
+### 메시지 형식
 
-## 2. 제어 명령 — 11종
+모든 UDP 메시지는 한 줄 JSON 이며 `seq` · `ts` · `type` 세 필드를 공통 필수로 갖는다.
 
-모든 메시지는 **한 줄 JSON**이며 `seq` · `ts` · `type` 3개 필드를 공통 필수로 갖는다.
+| 필드 | 타입 | 의미 |
+| :--- | :--- | :--- |
+| `seq` | int | 송신측 단조 증가, `seq >= 1`. 역전·중복 판정 기준이다 |
+| `ts` | int | 밀리초. 명령은 Host epoch, SCAN 은 중계 노드 부팅 후 경과 시간이다 |
+| `type` | str | 대문자 고정 |
+
+정수의 절댓값은 C++ 파서 정밀도에 맞춰 2^53 미만이다. `dur`·`lift_time`·`ground_time`·`track` 은 0\~2^31−1 정수이고, `GAIT.height` 와 `LED.blink_hz` 는 음수가 될 수 없다. NaN·무한대·변환 범위를 넘는 수치는 폐기한다.
+
+`seq: 1.5` 같은 실수를 받아들이면 순서 게이트는 `1` 로 기억하고 메시지에는 `1.5` 가 남는다. 그러면 뒤에 오는 정상 `seq: 1` 이 중복으로 폐기되므로, 정수 타입 검사가 수신 규칙의 일부다.
+
+### 타이밍과 세션
+
+| 항목 | 값 | 설정 키 · 구현 |
+| :--- | :--- | :--- |
+| 명령 타임아웃 | 600ms 동안 유효 명령이 없으면 로봇이 스스로 `FAILSAFE` 래치 | `safety.cmd_timeout_ms` · 펌웨어 `kCommandTimeoutMs` ([ADR-39](DECISIONS.md#adr-39)) |
+| 링크 두절 | 3000ms | `safety.link_loss_failsafe_ms` |
+| 세션 개시 | 새 연결의 첫 명령은 `STOP`, `seq: 1` | 로봇은 마지막 명령보다 최신 `ts` 인 이 패킷으로 순서 기준을 초기화한다 |
+
+- Host 는 명령을 변화가 없어도 10Hz 로 계속 보낸다. 유효 명령 수신이 곧 링크 생존 신호이므로 별도 하트비트를 두지 않는다.
+- Host 프로세스가 재시작하면 `seq` 가 1 부터 다시 시작한다. 새 연결 시작 시각보다 오래된 지연 패킷은 폐기한다.
+
+### `device_id` 와 `boot_id`
+
+로봇 텔레메트리, SCAN, ODOM, MAP_POSE 는 `device_id`(물리 개체)와 `boot_id`(그 개체의 한 번의 부팅 또는 프로세스 실행)를 필수로 싣는다. `boot_id` 는 부팅마다 새로 만드는 불투명 문자열이며 16자리 hex(난수 64비트)를 권장한다. 수신측은 `(device_id, boot_id)` 별로 `seq` 를 검사하므로 재부팅 직후의 `seq=1` 을 바로 받는다. 송신자를 IP 로 구분하지 않는 이유는 DHCP 경계에서 잘못 연결되기 때문이다.
+
+## 3. 제어 명령 11종
 
 ```json
 {"seq": 1234, "ts": 1756800000123, "type": "MOVE",   "step": 60, "angle": 12}
@@ -53,372 +74,259 @@
 {"seq": 1244, "ts": 1756800001123, "type": "SERVICE", "mode": "enter"}
 ```
 
-### 공통 필드
+| type | 필수 필드 | 범위 | 로봇 동작 | 안전 래치 중 |
+| :--- | :--- | :--- | :--- | :--- |
+| `MOVE` | `step`, `angle` | −100\~100 / −30\~30 | 벤더 `move(step, angle)` | 실행 안 함 |
+| `POSE` | `pitch`, `roll`, `height`, `dur` | 라이브러리 범위 / `dur` ms | 벤더 `set_pose(pose, dur)` | 실행 안 함 |
+| `GAIT` | `lift_time`, `ground_time`, `height` | ms / ms / mm | 수신·검증·ACK 만 하고 적용하지 않음 | 실행 안 함 |
+| `STOP` | — | — | `move(0, 0)`. 래치를 풀지 않음 | 받음 |
+| `ESTOP` | — | — | `FAILSAFE` 래치와 즉시 보행 정지 | 받음 |
+| `RESET_SAFE` | — | — | 원인이 해소됐으면 래치 해제, 보행 0, `IDLE` 복귀 | 받음 |
+| `ACTION` | `id` | 0\~15 | 내장 액션 그룹(서기·앉기·엎드리기) | **실행함** |
+| `LED` | `color`, `blink_hz` | `escalation.led` 색상명 / 0 = 상시 점등 | 눈 LED | 받음 |
+| `SOUND` | `track` | 0\~3000, 0 = 정지 | MP3 모듈(`0x7B`) 트랙 재생 | 받음 |
+| `STATE` | `state` | FSM 상태 13종([5절](#5-fsm-상태-13종)) | 저장하고 텔레메트리로 되돌려 보냄 | 받음 |
+| `SERVICE` | `mode` | `enter` / `exit` | 서비스 모드 전환 | 받음 |
 
-| 필드 | 타입 | 의미 |
+### 부호 규약
+
+| 값 | 양수의 뜻 | 근거 |
 | :--- | :--- | :--- |
-| `seq` | **int** | 송신측 단조 증가. 역전·중복 판정 기준 |
-| `ts` | **int** | Host PC 기준 epoch **밀리초** (초 아님) |
-| `type` | **str** | 대문자 고정 |
+| `MOVE.angle` | 반시계(CCW) = 로봇의 좌회전. 우회전은 음수다 | ROS REP-103 과 같다. `tools/ops/teleop.py` 의 `right` 는 `-1.0` 이다 |
+| `MOVE.step` | 전진. 회전 방향에는 영향이 없고 요는 `angle` 단독으로 정한다 | 후진 `move(-60, +20)` 에서도 코가 왼쪽(반시계)으로 돈다 |
+| `POSE.pitch` | 앞이 내려간다. 텔레메트리 `imu.pitch` 와 같은 부호다 | `pitch=+15` 에서 IMU 17.4, `pitch=-15` 에서 −11.6 |
+| LiDAR 원시각 | 센서 원시각 그대로 보낸다 | 로봇 기준 각도 변환은 [8절](#8-lidar-링크) |
 
-정수 전송 범위는 C++ 파서의 정밀도에 맞춰 절댓값 **2^53 미만**이다. `seq >= 1`, `ts >= 0`이며,
-`dur`·`lift_time`·`ground_time`·`track`는 **0\~2^31−1 정수**다(`SOUND.track` 의 재생 범위 0\~3000 은 펌웨어가 따로 본다 — 아래).
-`GAIT.height`와 `LED.blink_hz`는 음수가 될 수 없다. NaN·무한대·변환 범위 초과 수치는 폐기한다.
+- 벤더 서명은 `move(float speed_x, float angle_rate)` 다. `angle` 은 각도가 아니라 회전 속도 지령이라 오래 보내면 더 많이 돌고, `step` 은 보폭이 아니라 전진 속도 지령이다. `mechdog-01` 에서 `step=60` 은 104 mm/s 로 측정되었다(`gait_calibration.forward_mm_per_sec`, [`mechdog-01.yaml`](../config/devices/mechdog-01.yaml)).
+- `MOVE` 는 호(arc) 조향이다. `step=0 angle=±30` 의 제자리 회전은 크기 평균 7.37 도/s(n=8, 표준편차 1.81)라 개루프로 쓰지 않고 측위·영상으로 방위를 다시 재는 폐루프에서만 쓴다([ADR-11](DECISIONS.md#adr-11)).
+- «고개를 드는» 경계 자세는 음수 `pitch` 다. 그래서 `fsm.alert_pitch_deg` 와 `posture.pitch_up_deg` 가 `-15` 다.
 
-> **타입을 지키는 것이 검사 대상이다.** `seq: 1.5` 같은 실수를 받아들이면 순서 게이트는
-> 잘라서 `1` 로 기억하고 메시지에는 `1.5` 가 남아 **둘이 어긋난다.** 그 뒤에 오는 정상적인
-> `seq: 1` 이 "중복"으로 폐기된다 — **실수 하나가 정상 명령 하나를 삼킨다.**
+### 타입별 동작 규칙
 
-### 타입별 필드
+| type | 규칙 |
+| :--- | :--- |
+| `POSE` | 벤더 매핑은 `set_pose` 다. `transform` 으로 보내면 `pitch=15` 뒤 `pitch=0` 에서 복귀하지 않는다 |
+| `GAIT` | 벤더가 `set_gait_params` 를 노출하지 않아 로봇은 초기값 `150+200=350ms` 로 걷는다. 타입을 지우면 파괴적 변경이므로 «알지만 적용하지 않는» 타입으로 둔다 |
+| `ACTION` | 벤더 `action_run` 은 이름을 못 찾아도 오류 없이 돌아온다. 펌웨어는 걸린 시간이 `kActionRanMinMs` 미만이면 `applied: false` 로 답하고, Host 가 재시도를 정한다([`motion_hal.cpp`](../firmware/mechdog_motion/src/motion_hal.cpp)) |
+| `ACTION` | 액션은 약 1초 동안 `loop()` 를 막는다. 펌웨어는 그 시간을 Host 침묵으로 세지 않고, 보행 중에는 `ACTION` 을 받지 않는다 |
+| `ACTION` | 래치 중에도 실행하는 유일한 구동 명령이다. 래치 시 안정 자세(엎드림)가 `ACTION 2` 로 오고, 표의 액션은 몸을 이동시키지 않는다 |
+| `LED` | 모르는 색은 클램핑하지 않고 `applied=false` 다 |
+| `STATE` | 로봇은 이 값을 판단 근거로 쓰지 않는다. 모르는 `state` 값은 폐기 + WARN 이다 |
 
-| type | 필수 필드 | 범위 | HW_MechDog 매핑 |
-| :--- | :--- | :--- | :--- |
-| `MOVE` | `step`, `angle` | −100\~100 mm / −30\~30 deg | `move(step, angle)` |
-| `POSE` | `pitch`, `roll`, `height`, `dur` | 라이브러리 허용 범위 / dur ms | `set_pose(pose, dur)` |
-| `GAIT` ⏸ | `lift_time`, `ground_time`, `height` | ms / ms / mm | **적용 경로 없음 — 수신·검증만 한다** |
-| `STOP` | — | — | `move(0, 0)` |
-| `ESTOP` | — | — | 온보드 FAILSAFE 래치 + 즉시 보행 정지 |
-| `RESET_SAFE` | — | — | 원인 해소 후 안전 래치 해제, 보행 0·IDLE 복귀 |
-| `ACTION` | `id` | 0\~15 | 내장 액션 그룹 |
-| `LED` | `color`, `blink_hz` | `config.escalation.led` 색상명 / 0 = 상시점등 | 눈 LED |
-| `SOUND` | `track` | **TF 카드 트랙 번호 0\~3000 · 0 = 정지** | MP3 모듈(`0x7B`) 재생 — **실기 확인 (2026-09-24 · `mechdog-01`)** (아래) |
-| `STATE` | `state` | FSM 상태 13종 (아래 목록) | — (저장만) |
-| `SERVICE` | `mode` | `enter` / `exit` | — (온보드 서비스 모드 전환) |
+### `SOUND`
 
-> ⚠️ **`angle` 의 부호 — 양수는 반시계(CCW) = 로봇의 좌회전이다.** ROS REP-103 과 같은 규약이며
-> **2026-09-11 실물로 확인했다** (`angle=+20` 에서 위에서 봤을 때 반시계).
-> 부호를 반대로 쓰면 좌우가 뒤집힌다 — 우회전은 음수 `angle` 이다(`tools/ops/teleop.py` 의 `right` 는 `-1.0`).
-> 구동 펌웨어가 dry-run(`MECHADOG_ENABLE_ACTUATORS=0`)이면 서보가 돌지 않아 부호 오류가 실물로 드러나지 않는다.
->
-> ⚠️ **`step` 의 부호는 회전 방향에 영향을 주지 않는다 — 요는 `angle` 단독으로 결정된다.**
->
-> **2026-09-11 실물 확인.** `move(-60, +20)` 은 엉덩이가 오른쪽으로 가며 후진했고(코는 왼쪽 = 반시계),
-> `move(-60, -20)` 은 엉덩이가 왼쪽(코는 오른쪽 = 시계)이었다. 즉 **후진에서도 양수가 반시계**다.
-> 요를 `step × angle` 로 계산하면 후진 선회가 반대로 나온다. `host/slam/simulation.py` 의
-> `apply_move` 도 `step` 부호를 곱하지 않는다.
->
-> 벤더 서명은 `move(float speed_x, float angle_rate)` 다 — **각도가 아니라 회전
-> 속도**이며, 그래서 같은 `angle` 을 오래 보내면 더 많이 돈다. `gait_calibration.turn_deg_per_sec` 가
-> 그 비율의 실측값이다.
+로봇 말하기는 IIC1 의 MP3 모듈(`0x7B`)이 TF 카드 트랙을 재생하는 방식이다([ADR-38](DECISIONS.md#adr-38)). 실측 원자료는 [MP3 드라이버 실측 폴더](../field_tests/results/20260924_4.7.20-mp3-driver/)에 있다.
 
-> ⚠️ **`POSE` 의 부호 — 양수 `pitch` 는 앞이 «내려간다».** 2026-09-15 실물로 확정했다.
->
-> | 명령 | IMU `pitch` | 눈으로 본 것 |
-> | :--- | ---: | :--- |
-> | 중립 | 1.0 | — |
-> | `pitch=+15` | **17.4** | **앞이 내려감** |
-> | 중립 | 1.9 | 복귀 |
-> | `pitch=-15` | **-11.6** | **앞이 올라감** |
->
-> **명령 부호와 텔레메트리 `imu.pitch` 부호가 같은 방향**이며 ROS REP-103 과 같은 규약이다
-> (`angle` 의 부호 규약과 한 벌이다). **«고개를 드는» 경계 자세는 음수다** — `config` 의
-> `fsm.alert_pitch_deg`·`posture.pitch_up_deg` 가 그래서 `-15` 다.
+| 항목 | 동작 |
+| :--- | :--- |
+| `track` | 1 이상은 그 트랙 재생, 0 은 정지(레지스터 `0x06`). 번호는 파일 이름 앞 네 자리다(`17` → `/MP3/0017….mp3`). 한글 파일명도 재생된다 |
+| 범위 밖 | 클램핑하지 않고 `applied=false` 다. 잘라 받으면 다른 문장이 나가기 때문이다 |
+| 쓰기 순서 | 레지스터 `0x01` 에 트랙 번호를 2바이트 리틀엔디언으로 쓰면 재생이 시작된다. 20ms 뒤 음량 레지스터 `0x0C` 에 `MECHADOG_MP3_VOLUME`(기본 28, 0\~30)을 쓴다. 모듈은 재생 중에 받은 음량만 반영한다 |
+| 모듈 무응답 | 5회 시도 뒤 버리고 시리얼에 `SOUND dropped` 를 남긴다. `applied=true` 는 «받았다» 는 뜻이다 |
+| TF 카드 | 모듈은 전원 투입 때 카드를 한 번 읽는다. 켠 뒤에 꽂은 카드는 로봇 전원을 다시 넣어야 읽힌다 |
+| 재전송 | 런타임은 `SOUND` 의 ACK 가 300ms 안에 오지 않으면 같은 트랙을 새 `seq` 로 최대 2번 다시 싣고, 그래도 없으면 `sound_unacked` 경고를 남긴다 |
+| Host 진입점 | 런타임 API `POST /api/command/sound` `{"track": N}`. 정수가 아니면 400, 0\~3000 밖이면 `accepted=false` 로 거절한다 |
 
-> ⚠️ **`ACTION` 의 `applied` 는 «정말 움직였다» 는 뜻이다 (2026-09-15 실기).** 벤더
-> `act_run_func` 는 이름을 못 찾거나 건너뛰어도 **오류를 내지 않고 조용히 돌아온다.**
-> 같은 이름을 같은 조건으로 보냈는데 **43회 중 6회가 아무 일도 하지 않았다** — 재현 조건은
-> 벤더 안쪽이라 소스 없이는 더 볼 수 없다([ADR-20](DECISIONS.md)).
->
-> 실행과 무동작은 걸린 시간으로 깨끗이 갈린다 — **실행 1,003\~1,006ms, 무동작 3\~6ms.**
-> 그래서 펌웨어는 `action_run` 이 걸린 시간을 재어 100ms 미만이면 `applied: false` 로
-> 답한다. **호스트는 `applied` 를 보고 재시도 여부를 정한다** — 온보드는 재시도하지
-> 않는다(또 1초를 블로킹하는 판단은 호스트 몫이다).
->
-> ⚠️ **`ACTION` 은 안전 래치 중에도 실행되는 유일한 구동 명령이다.** `FR-1.5` 의 FAILSAFE
-> 안정 자세(엎드림)가 `ACTION 2 go_prone` 으로 오기 때문이다. 표에 실린 셋은 모두
-> 서기·앉기·엎드리기라 **몸이 이동하지 않는다** — 래치의 뜻(«더 가지 않는다»)을 깨지 않는다.
->
-> ⚠️ **액션은 최대 1초간 `loop()` 를 통째로 멈춘다** — 벤더가 구간마다 `delay()` 한다.
-> 그동안 UDP 수신도 600ms 명령 타임아웃 검사도 멈추므로, 펌웨어는 **막힌 시간을 호스트
-> 침묵으로 세지 않는다.** 그렇게 하지 않으면 로봇이 제 낮잠 때문에 스스로 래치한다.
-> 같은 이유로 **보행 중에는 받지 않는다.**
+### `SERVICE`
 
-> ⚠️ **`POSE` 의 벤더 매핑은 `set_pose` 다 — `transform` 이 아니다.** 실기에서 `transform` 으로
-> `pitch=15` 뒤 `pitch=0` 을 보내면 **복귀하지 않는다.** 벤더 자신은 `transform` 을 한 번도 부르지 않으며
-> `normal_attitude`·`rotation_pitch`·`rotation_roll` 이 전부 `set_pose` 를 쓴다.
-
-> ⚠️ **`GAIT` 는 받아들이되 적용되지 않는다 (2026-09-15 확인).** 벤더의 `set_gait_params(swing, stand, stride_height)`
-> 는 `quad_kinematics` 에 있고 **`MechDog` 클래스가 노출하지 않는다.** 벤더는 초기화 때
-> `set_gait_params(150, 200, 25)` 를 한 번 부르고 끝이므로 **로봇은 항상 그 값으로 걷는다.**
-> 파서는 규약대로 검증하고 ACK 를 돌려주지만 **HAL 이 적용할 곳이 없다.**
->
-> 타입을 지우지 않는 이유 — 지우면 파괴적 변경이라 픽스처·C++ 파서·송신을 함께 고쳐야 하고,
-> 벤더가 나중에 노출하면 되살릴 자리를 잃는다. 규칙 ④(모르는 타입 폐기)와 달리 **알지만 적용하지
-> 않는 상태**이므로 여기 명시한다. 되살리려면 벤더 헤더를 고쳐야 하는데 그것은 재배포 불가
-> 라이브러리를 수정하는 일이라 [ADR-20](DECISIONS.md) 과 부딪힌다.
->
-> ⚠️ **보행 주기 실측값 2.77Hz(361ms)는 벤더 고정값 `150+200=350ms`(2.86Hz)에 가깝다.**
-> `GAIT` 로 보낸 `120+180=300ms`(3.33Hz)는 적용되지 않으므로, 둘의 차이를 서보가 명령 주기를
-> 못 따라가는 것으로 읽지 않는다.
-
-> ⚠️ **`step` 의 단위 표기(`mm`)는 오해를 부른다.** 벤더 서명이 `move(float speed_x, float angle_rate)`
-> 이므로 `step` 은 보폭이 아니라 **전진 속도 지령**이다. `step=60` 은 "60mm 보폭" 이 아니라 그 지령이며
-> 실측 결과가 **104 mm/s** 다(`mechdog-01` · 2026-09-11). 보폭은 `GAIT` 쪽이고 그것은 위와 같이
-> 적용되지 않는다.
-
-> `MOVE` 는 **호(arc) 조향**이고, `step=0 angle=±30` 은 **실제로 제자리에서 돈다** (2026-09-22 실측 · 7.37 도/s).
-> 각속도 산포가 82% 라 **개루프로는 쓰지 않고**, 측위·영상으로 방위를 다시 재는 **폐루프에서만** 쓴다 —
-> 순찰 경로의 큰 방향 전환·경비 조준·구역 방향 맞추기. 근거는 [ADR-11](DECISIONS.md#adr-11).
-> `SOUND` 는 TF 카드에 미리 넣어 둔 트랙만 재생한다. 실시간 TTS 가 아니다.
-
-> **`SOUND` 는 로봇 MP3 모듈로 트랙을 재생한다 — 재생·정지·거부를 실기로 확인했다 (2026-09-24 · `mechdog-01`).**
-> 로봇 말하기는 IIC1 의 MP3 모듈(`0x7B`)이 TF 카드 트랙을 재생하는 것이고([ADR-38](DECISIONS.md#adr-38)),
-> 펌웨어는 벤더 `MP3Sensor` 대신 센서 HAL 의 버스 잠금을 지켜 쓴다([ADR-20](DECISIONS.md)).
->
-> | 항목 | 동작 |
-> | :--- | :--- |
-> | `track` | TF 카드 트랙 번호 **0\~3000**. 1 이상은 그 트랙 재생, **0 은 정지**(일시정지 레지스터 `0x06`). 번호는 **파일 이름 앞 네 자리**다 — `17` 이 `/MP3/0017….mp3` 를 튼다(FAT 복사 순서가 아니다). 카드에 없는 번호는 무음이고, 다음 명령을 막지 않는다 |
-> | 범위 밖 | **클램핑하지 않고** «적용 안 됨»(`applied=false`)이다. 잘라 받으면 다른 문장이 나가기 때문이며, 규칙 ②(클램핑)의 예외다. `LED` 의 모르는 색과 같은 취급 |
-> | 음량 | 호스트가 지시하지 않는다. 재생 때마다 펌웨어가 트랙을 쓰고 20ms 뒤 음량 레지스터(`0x0C`)에 보정 상수 `MECHADOG_MP3_VOLUME`(기본 28, 0\~30, 빌드 플래그로 조정 — 2026-10-06 시연 청취로 정한 값)을 쓴다. ⚠️ **모듈은 재생 중에 받은 음량만 반영한다** — 재생 전에 보낸 음량은 버려지고 최대 크기로 나온다(실측). 그래서 음량이 트랙 뒤에 간다 |
-> | 트랙 쓰기 | 레지스터 `0x01` 에 **2바이트 리틀엔디언**. 트랙 쓰기 하나가 곧 재생 시작이다(실측 — `0x05` 는 필요 없다) |
-> | 안전 래치 | **FAILSAFE 중에도 받는다** — 눈 LED 와 같이 스피커는 구동 장치가 아니라 출력이다 |
-> | 센서를 끈 빌드 | 받지 않는다(`applied=false`) |
-> | UDP 유실 | 한 번만 나가는 전문이라 한 개가 빠지면 문장이 소리 없이 사라진다(2026-09-24 실기 · 명령의 약 1.2% 유실). 런타임은 `SOUND` 의 seq 에 ACK 가 300ms 안에 오지 않으면 같은 트랙을 **새 seq 로** 최대 2번 다시 싣고, 그래도 없으면 `sound_unacked` 경고를 남긴다. 더 새 `SOUND` 가 나가면 옛 것은 다시 보내지 않는다. ACK 만 빠졌다면 같은 문장이 처음부터 다시 나온다 |
-> | 모듈 무응답 | 명령 사이 20ms 는 `delay()` 가 아니라 루프 회전으로 지킨다. 5회 시도 뒤 버리고 시리얼에 `SOUND dropped` 를 남긴다 — 그래서 `applied=true` 는 «받았다» 이지 «소리가 났다» 가 아니다 |
-> | **TF 카드 삽입 시점** | ⚠️ **모듈은 전원 투입 때 카드를 한 번 읽는다.** 켜진 뒤에 꽂으면 알아채지 못하고, 그 상태에서도 로봇은 `SOUND dropped` 없이 **`applied=true` 를 돌려준다** — I²C 쓰기 자체는 성공하기 때문이다. 즉 호스트에서는 정상과 구분되지 않는다. 카드를 늦게 꽂았으면 **로봇 전원을 다시 넣어 해소한다**(2026-09-25 실기 확인). **시연 전 점검에 「전원 켠 뒤 실제로 한 트랙을 울려 본다」 를 넣는다.** 카드 접촉이 끊겼다 붙어도 같은 상태가 된다 |
->
-> 실측 원자료는 `field_tests/results/20260924_4.7.20-mp3-driver/` 에 있다. `0x7E` 의 정체는 확인하지 못했고 한계로 남긴다.
-> **한글 파일명이 읽힌다** — `tf_tracks.py --build` 가 만드는 `0001경보가발령되었습니다관리.mp3` 형태 그대로 재생된다(2026-09-25 · `mechdog-02`). 파일명을 숫자로 바꿀 필요가 없다.
->
-> 호스트 운용 경로의 송신 문은 런타임 API **`POST /api/command/sound` `{"track": N}`** 하나다.
-> 로봇 링크는 런타임 혼자 쥐므로 음성 프로세스는 `robotlink.play_track` 으로 이 문을 부른다. 런타임은 정수가
-> 아니면(`bool` 포함) 400, 0\~3000 밖이면 `accepted=false` 로 거절해 로봇에 보내지 않고, 받으면 다음 틱에 한 번
-> 싣는다(`once` — `SERVICE` 와 같다). **래치 중에도 싣고 `RESET_SAFE` 는 보내지 않는다.** ACK 는 기다리지 않으므로
-> 응답의 `accepted` 는 «실었다» 이지 로봇의 `applied` 가 아니다. 음성 프로세스를 `--robot-speaker` 로 띄우면 모든 발화
-> (시나리오 대사·고정 문구·단계 경고)가 재생 직전에 `tf_tracks.track_for` 로 트랙 번호가 되어 이 문으로 나간다.
-> 표(`experiments/wonderecho-audio/tf_tracks.tsv`)에 없는 문장은 보내지 않는다. 호스트 ↔ 음성 프로세스 사이의 계약은 계속 문장이다.
-
-### `SERVICE` — 서비스 모드 (런타임 루프 워치독)
-
-구동 펌웨어에 `MECHADOG_ENABLE_TASK_WDT=1` 로 컴파일된 **확장 기능**이다.
-구동OFF 진단 빌드가 부팅 시 항상 켜두는 루프 워치독을, 구동 빌드에서는
-"몸이 이미 주차된 상태"에서만 켤 수 있게 런타임 전환으로 옮긴 것이다.
+구동 펌웨어에 `MECHADOG_ENABLE_TASK_WDT=1` 로 컴파일된 확장 기능이며, 루프 워치독을 몸이 주차된 상태에서만 켠다.
 
 | | `enter` | `exit` |
 | :--- | :--- | :--- |
 | 동작 | 보행 정지 → SAFE 래치 → 보행 차단 → 워치독 arm | 워치독 disarm → 보행 차단 해제 |
-| 순서 이유 | 워치독 재부팅이 발사될 수 있는 시점은 항상 정지 상태여야 한다 (벤더 초기화 거동은 일반 부팅과 동일). 보행 중 arm 은 구조적으로 불가 | SAFE 래치는 유지된다 — 보행 복귀에는 `RESET_SAFE` 가 별도로 필요 |
-| 용도 | OTA 패치·정지 진단 중 루프 행거 감시 | 작업 종료 후 보행 모드 복귀 |
+| 래치 | 워치독 재부팅은 항상 정지 상태에서만 일어난다 | SAFE 래치는 남는다. 보행 복귀에는 `RESET_SAFE` 가 따로 필요하다 |
 
-`failsafe_count` 는 올리지 않는다 — 고장이 아니라 운용자의 의도적 행위다.
-워치독 지원이 없는 빌드·구동OFF 빌드에서는 `applied=false` 로 응답한다.
-모르는 `mode` 값은 미지 상태와 같은 규칙으로 **폐기 + WARN**이다.
+- 워치독을 지원하지 않는 빌드는 `applied=false` 로 답하고, 모르는 `mode` 값은 폐기 + WARN 이다. `failsafe_count` 는 올리지 않는다.
+- 보드의 사용자 버튼(GPIO5, 액티브 로우)을 누르는 에지에서도 같은 전환이 일어난다.
+- 정지 OTA(`/firmware`)는 서비스 모드일 때만 받는다. 텔레메트리 `flags.service` 와 ACK 의 `service_mode`·`wdt_armed` 로 모드를 확인한다.
 
-보드의 **사용자 버튼(GPIO5, 액티브 로우)** 을 눌러도 같은 전환이 일어난다 —
-호스트 없이 벤치에서 패치할 때를 위한 물리 진입점이다. 버튼 해제에는 동작이
-없고 눌림 에지에서만 토글된다.
+## 4. 안전 정지와 해제
 
-정지 OTA(`/firmware`)는 구동 빌드에서 SERVICE 모드일 때만 받는다. `/confirm`은
-업데이트 재부팅 뒤의 pending-verify 이미지가 safe 래치를 켠 채 부팅되므로
-래치 상태로도 받는다 — 이 창에서는 `RESET_SAFE` 자체가 거절되어 래치가
-풀릴 수 없다.
+```mermaid
+flowchart TD
+    A["ESTOP · 링크 두절 · 저전압 · 명령 타임아웃"] --> B["로봇 FAILSAFE 래치"]
+    B --> C{"조작자가 확인했는가"}
+    C -->|"예"| D["Host 가 RESET_SAFE 송신"]
+    D --> E{"링크 복구 · 저전압 해소"}
+    E -->|"아니오"| B
+    E -->|"예"| F["래치 해제 · IDLE"]
+    F --> G{"텔레메트리 safety_latched=false"}
+    G -->|"예"| H["Host FSM 이 FAILSAFE 를 떠남"]
+```
 
-텔레메트리 `flags.service`(선택 필드)와 ACK 의 `service_mode`·`wdt_armed`로
-원격에서 모드를 확인할 수 있다.
+- `STOP` 은 일반 보행 정지이고 래치를 풀지 않는다. 래치 중에는 `MOVE`·`POSE`·`GAIT` 를 실행하지 않는다.
+- 유효 패킷은 링크 생존 확인에만 쓰이고, 이동이나 `STATE` 값으로 래치를 풀 수 없다.
+- 해제 후 이전 `MOVE` 는 폐기되고 새 이동 명령 전까지 정지한다. 장애물 반사 정지는 리셋과 무관하게 유지된다.
+- 패킷 수락과 실제 해제는 다르다. Host 는 텔레메트리의 `safety_latched=false` 를 확인한 뒤에만 `FAILSAFE` 를 떠난다([ADR-21](DECISIONS.md#adr-21)).
+- `ESTOP`·`RESET_SAFE` 를 모르는 구형 펌웨어는 이를 규칙 ④로 무시한다. 명령 추가의 구문 호환이 안전 기능 호환을 뜻하지 않으므로, 실기 운용 전에 송수신을 함께 갱신한다.
 
-### Host 재시작
+## 5. FSM 상태 13종
 
-Host 프로세스가 재시작되면 `seq`가 다시 1부터 시작한다. 새 연결의 첫 명령은 반드시
-**`STOP`, `seq: 1`** 이어야 한다. 로봇은 마지막 명령보다 최신 `ts`인 이 패킷을 받으면
-순서 기준을 초기화한다. 새 연결 시작 시각보다 오래된 지연 패킷은 폐기한다.
-
-### 안전 정지와 해제
-
-`STOP`은 일반 보행 정지이고 FAILSAFE를 해제하지 않는다. `ESTOP` 또는 링크 두절·저전압으로
-진입한 FAILSAFE는 원인이 사라져도 유지한다. 래치 중 MOVE·POSE·GAIT를 실행하지 않는다.
-**`ACTION` 만 예외로 실행한다** — `FR-1.5` 의 안정 자세(엎드림)가 `ACTION 2` 로 오기 때문이며, 표에 실린 액션은 모두 몸이 이동하지 않는 자세다(위 `ACTION` 주석).
-유효 패킷은 링크 상태 확인에는 사용할 수 있지만, 이동이나 `STATE` 값으로 래치를 해제할 수 없다.
-
-사용자가 확인했을 때만 `RESET_SAFE`를 보낸다. 수신측은 링크가 복구됐고 저전압 원인이
-해소됐을 때만 IDLE로 복귀한다. 이전 MOVE는 폐기하며 새 이동 명령 전까지 정지한다.
-장애물 반사 정지는 리셋과 무관하게 항상 유지한다. 패킷 수락과 실제 안전 해제는 다르므로
-송신측은 텔레메트리의 `state=IDLE`, `safety_latched=false`를 확인해야 한다.
-
-`ESTOP`/`RESET_SAFE`는 2026-09-06 안전 계약 확장이다. 구형 펌웨어는 이 명령을 무시하므로
-**명령 추가의 구문 호환성이 안전 기능 호환성을 뜻하지 않는다.** 실기 운용 전 송수신을 함께
-갱신하고 비상정지·수동 해제 검수를 수행한다. 신뢰할 수 있는 제어 송신자 검증은 UDP 셸의 책임이다.
-
-텔레메트리에는 `safety_latched`(bool)를 추가한다. 목업의 `motion`은 적용된 보행 출력
-`{step, angle}`을 관측하는 개발용 필드이며 실측 속도·위치가 아니다.
-
-### `STATE` — 왜 상태를 로봇에게 알려주는가
-
-**FSM 은 Host PC 에서 돈다** (아키텍처 3절). 그런데 텔레메트리에는 FSM 상태 13종이 들어가는
-`state` 필드가 있다. **로봇은 자기가 `ALERT` 인지 `TRACK` 인지 알 방법이 없다** — 그 판단의
-근거인 카메라 영상을 호스트가 보기 때문이다. 온보드가 스스로 아는 것은 셋뿐이다.
-
-| 로봇이 아는 것 | 근거 |
-| :--- | :--- |
-| `FAILSAFE` | 링크 두절 · 저전압 · E-Stop — Tier 1 온보드 래치. 전도 자동 감지는 폐기(ADR-36) |
-| `AVOID` | 초음파 반사 정지 (FR-2.2, Tier 1) |
-| `PATROL` | 그 외 |
-
-나머지는 **로봇 혼자서는 채울 수 없는 값**이다. `STATE` 로 호스트가 내려보내고 로봇은
-받아적어 텔레메트리에 되돌려준다.
-
-### FSM 상태 13종 — 정본은 [아키텍처 3절 전이표](ARCHITECTURE.md)다
-
-**이 목록은 전이표와 정확히 일치해야 한다.** FR-4.2 가 대시보드에 *"현재 FSM 상태"* 를
-스트리밍하도록 요구하므로, **전이표에 있고 이 목록에 없는 상태는 화면에 표시할 수 없다.**
-`test_fsm_states_match_the_transition_table` 이 코드와 전이표를 대조한다.
+FSM 은 Host 에서 돈다. 로봇이 스스로 아는 상태는 온보드 3종이고, 나머지는 Host 가 `STATE` 로 내려보낸 값을 로봇이 되돌려 보낸다. 정본은 [아키텍처](ARCHITECTURE.md)의 전이표이며 `test_fsm_states_match_the_transition_table` 이 코드와 대조한다.
 
 | 상태 | 뜻 | 판정 주체 |
 | :--- | :--- | :--- |
-| `PATROL` | 순찰 중 (Trot 보행) | **온보드** |
-| `AVOID` | 초음파 7cm 반사 정지·회피 | **온보드 (Tier 1)** |
-| `FAILSAFE` | 링크두절·저전압·E-Stop | **온보드 (Tier 1)** |
-| `IDLE` | 기동 후 순찰 시작 전. `FAILSAFE` 수동 리셋의 착지점 | 호스트 |
-| `SCAN` | 10초마다 멈춰 상체 스캔 3초 | 호스트 |
-| `ALERT` | 사람 검출, Pitch Up 경계 자세 | 호스트 |
-| `TRACK` | 선회 보행으로 대상 추종 | 호스트 |
-| `LOST` | 대상 상실 / [P2] 측위 상실 | 호스트 |
-| `AUTH_WAIT` | 인증 대기 (L2). 사원증·암구호 판정 중 | 호스트 |
-| `MANUAL` | 수동 오버라이드 중 (FR-4.3). **반사 정지는 유지** | 호스트 |
-| `HAZARD_DISPATCH` `[P2]` | 위험구역 출동 이동 | 호스트 |
-| `HAZARD_SCAN` `[P2]` | 위험구역 판독 (VLM) | 호스트 |
-| `ZONE_INSPECT` `[P2]` | 구역 도착 후 장면 판독(VLM · 위험물 검출) | 호스트 |
+| `PATROL` | 순찰 보행 | 온보드 |
+| `AVOID` | 초음파 반사 정지(`safety.obstacle_stop_cm: 7`)와 회피 | 온보드 |
+| `FAILSAFE` | 링크 두절·저전압·E-Stop 래치 | 온보드 |
+| `IDLE` | 기동 후 순찰 전, `FAILSAFE` 해제의 착지점 | Host |
+| `SCAN` | 멈춰서 상체 스캔 | Host |
+| `ALERT` | 사람 검출, 고개 든 경계 자세 | Host |
+| `TRACK` | 선회 보행으로 대상 추종 | Host |
+| `LOST` | 대상 상실 또는 측위 상실 | Host |
+| `AUTH_WAIT` | 사원증·암구호 인증 대기 | Host |
+| `MANUAL` | 수동 조작. 반사 정지는 유지 | Host |
+| `HAZARD_DISPATCH` | 위험구역 출동 이동 | Host |
+| `HAZARD_SCAN` | 위험구역 판독(VLM) | Host |
+| `ZONE_INSPECT` | 구역 도착 후 장면 판독 | Host |
 
-> **온보드 3종은 `STATE` 없이도 보고된다.** 링크가 끊긴 상태에서 호스트가 알려줄 수 없으므로,
-> `FAILSAFE` 를 호스트 통보에 의존하게 만들면 "끊겼는데 끊겼다고 말할 수 없는" 모순이 생긴다.
+- 온보드 3종은 `STATE` 없이도 보고된다. 링크가 끊긴 상태에서는 Host 가 `FAILSAFE` 를 알려 줄 수 없기 때문이다.
+- 온보드 판정이 항상 우선한다. Host 가 `PATROL` 을 보내도 로봇이 래치되었으면 `FAILSAFE` 를 보고한다.
+- 되돌아온 `state` 는 판단 근거로 쓰지 않는다. 해제는 `safety_latched`, 회피 종료는 `flags.obstacle` 로 판단한다([ADR-22](DECISIONS.md#adr-22), [사례 3](CASE_STUDIES.md#3-반향된-상태값이-host-를-잠글-수-있던-문제)).
 
-**로봇은 이 값을 판단 근거로 쓰지 않는다.** 저장하고 되돌려줄 뿐이다.
+## 6. 명령 수신측 검증 규칙
 
-| 규칙 | 이유 |
-| :--- | :--- |
-| **Tier 1 판정이 항상 우선** | 호스트가 `PATROL` 이라 해도 로봇이 링크 두절·저전압·E-Stop으로 래치됐으면 `FAILSAFE` 를 보고한다 (아키텍처 1.2 불변 규칙) |
-| 모르는 `state` 값은 폐기 + WARN | 텔레메트리 규칙 ③과 대칭. 같은 이유로 상태 추가가 하위 호환이 된다 |
-| 이 명령이 없어도 로봇은 정상 동작한다 | 규칙 ④ 덕분에 미지 타입으로 폐기될 뿐이다. 펌웨어 핸들러는 나중에 추가해도 된다 |
-
-> **값어치는 불일치가 드러난다는 데 있다.** 호스트 로그만 보면 "ALERT 진입"이라 적혀 있어
-> 정상으로 보인다. 로봇이 받아적은 값이 함께 와야 **명령 유실로 인한 인식 불일치**가 보인다.
-> 눈 LED 도 이미 호스트가 `LED` 명령으로 지시하는 구조이므로 일관적이다.
-
----
-
-## 3. 수신측 검증 규칙 — 5개
-
-이 5개는 **펌웨어에서 반드시 이 순서로** 구현한다.
+펌웨어는 다음 다섯 규칙을 이 순서로 구현한다.
 
 | # | 규칙 | 이유 |
 | :-- | :--- | :--- |
-| ① | `seq` 가 마지막 수신값 이하면 **폐기** | UDP 순서 뒤바뀜 대응 (FR-1.6) |
-| ② | 필드가 범위를 벗어나면 **클램핑** (폐기 아님) | 명령이 조용히 사라지는 것보다 낫다 |
-| ③ | 파싱 실패 시 폐기. **타임아웃 카운터를 갱신하지 않는다** | 깨진 패킷을 "살아 있음"으로 오해하면 페일세이프가 안 걸린다 |
-| ④ | 모르는 `type` 은 **폐기 + WARN 로그** | 아래 확장 정책의 근거 |
-| ⑤ | **타입이 규약과 다르면 폐기** (`seq`·`ts` 가 정수 아님 · `type` 이 문자열 아님) | 아래 참조 |
+| ① | `seq` 가 마지막 수신값 이하면 **폐기** | UDP 순서 역전과 중복을 막는다 |
+| ② | 필드가 범위를 벗어나면 **클램핑**(폐기 아님). 예외는 `SOUND.track` 과 `LED.color` | 명령이 조용히 사라지는 것보다 낫다 |
+| ③ | 파싱 실패 시 **폐기**하고 타임아웃 카운터를 갱신하지 않는다 | 깨진 패킷을 생존 신호로 세면 페일세이프가 걸리지 않는다 |
+| ④ | 모르는 `type` 은 **폐기 + WARN** | 타입 추가를 하위 호환으로 만든다 |
+| ⑤ | 타입 위반(`seq`·`ts` 가 정수 아님, `type` 이 문자열 아님)은 **폐기** | `{"type": []}` 를 목록과 먼저 대조하면 수신 루프가 예외로 죽는다 |
 
-> **⑤ 는 크래시 방지가 목적이다.** `{"type": []}` 를 받고 타입 목록과 먼저 대조하면
-> `unhashable type` 예외로 **수신 루프가 죽는다.** 폐기보다 나쁘다 — 관제가 멈춘다.
-> UDP 로는 무엇이든 들어오므로, **목록과 대조하기 전에 문자열인지 확인한다.**
->
-> **기형과 미지를 구분한다.** 문자열이지만 모르는 값은 ④(폐기 + WARN)이고, 애초에
-> 문자열이 아닌 값은 ⑤(조용히 폐기)다. WARN 은 *"상대가 새 타입을 쓰기 시작했다"* 는
-> 신호 채널이므로, 기형 데이터를 거기 섞으면 그 신호가 묻힌다.
+문자열이지만 모르는 값은 ④(WARN)이고 문자열이 아닌 값은 ⑤(조용히 폐기)다. WARN 은 «상대가 새 타입을 쓰기 시작했다» 는 신호이므로 기형 데이터를 섞지 않는다.
 
----
+## 7. 텔레메트리 (MechDog → Host)
 
-## 4. 스키마 확장 정책
+```json
+{"seq": 88, "ts": 1756800000500, "device_id": "mechdog-b", "boot_id": "7f3a91c2e8b40d65",
+ "state": "PATROL", "dist_cm": 47, "imu": {"pitch": 1.2, "roll": -0.4, "yaw": 183.5},
+ "batt_v": 7.62, "last_cmd_age_ms": 34,
+ "flags": {"lowbatt": false, "tipped": false, "link_ok": true, "obstacle": false}}
+```
 
-**④ 덕분에 새 타입 추가는 항상 하위 호환이다.** 받는 쪽이 모르는 타입을 안전하게
-무시하므로, 한쪽이 먼저 보내기 시작해도 기존 동작이 깨지지 않는다. 다른 쪽이
-나중에 핸들러를 추가하면 그 시점부터 동작한다.
+| 필드 | 뜻 |
+| :--- | :--- |
+| `safety_latched` | 로봇 자체 래치. Host 가 보낸 값이 반향되지 않으므로 해제 판단에 쓴다 |
+| `flags.obstacle` | 근거리 반사 정지가 지금 걸려 있는가. 선택 필드이며, 없으면 구형 펌웨어로 본다 |
+| `flags.service` | 서비스 모드 여부. 선택 필드 |
+
+ESP32 는 파일 로깅을 하지 않으며 텔레메트리가 곧 로그다.
+
+| # | 텔레메트리 수신 규칙 |
+| :-- | :--- |
+| ① | 같은 `(device_id, boot_id)` 안에서 `seq` 역전·중복은 폐기한다. 새 `boot_id` 의 `seq=1` 은 수락한다 |
+| ② | `seq`·`ts`·`device_id`·`boot_id`·`state`·`dist_cm`·`imu`·`batt_v`·`last_cmd_age_ms`·`flags` 중 하나라도 없으면 폐기한다 |
+| ③ | 모르는 `state` 는 폐기 + WARN 이다 |
+| ④ | `batt_v` 가 6.0\~8.6V 밖이거나 `dist_cm` 이 음수면 폐기한다 |
+| ⑤ | `flags.tipped` 인데 `state` 가 `FAILSAFE` 가 아니면 폐기 + WARN 이다 |
+
+④의 상한 8.6V 는 2S 만충 8.4V 에 ADC 오차 여유를 더한 값이고, 저전압 판정(`safety.battery_warn_v: 7.0`, `safety.battery_shutdown_v: 6.6`)과 무관하다([ADR-30](DECISIONS.md#adr-30)). `lowbatt` 는 `PATROL` 과 공존할 수 있으므로 ⑤의 대상이 아니다.
+
+## 8. LiDAR 링크
+
+LiDAR 는 보행 제어 루프를 방해하지 않도록 로봇 메인보드가 아니라 별도 ESP32 DevKit 중계 노드에 붙는다. 중계 노드는 LD19 를 UART 로 읽어 `SCAN` 을 UDP 로 보낸다([중계 README](../firmware/lidar_relay/README.md)).
+
+### `SCAN` (중계 노드 → Host, 5201)
+
+```json
+{"seq": 12, "ts": 1200123, "type": "SCAN", "device_id": "lidar-01", "boot_id": "7f3a91c2e8b40d65", "points": [[0.0, 1250], [1.0, 1249, 200]]}
+```
+
+| 필드 | 타입 | 뜻 |
+| :--- | :--- | :--- |
+| `seq` | int | 부팅 안에서 단조 증가하며 Scan ID 를 겸한다. `scan_id` 는 따로 두지 않는다 |
+| `ts` | int | 중계 노드 부팅 후 경과 ms. 신선도는 Host 수신 시각으로 판단한다 |
+| `device_id` · `boot_id` | str | 중계 노드 개체(`lidar-<mac12>`)와 부팅 |
+| `points` | 배열 | `[angle_deg, dist_mm]` 또는 `[angle_deg, dist_mm, quality]`, 최대 2000점 |
+
+| 원소 | 타입 | 범위 |
+| :--- | :--- | :--- |
+| `angle_deg` | 실수, deg | 제한 없음. 수신측이 한 바퀴로 접는다 |
+| `dist_mm` | 정수, mm | `> 0`. `0` 은 LD19 의 측정 실패 값이다 |
+| `quality` | 정수 | 선택, 0\~255. 판단에 쓰지 않는다 |
+
+- ESP32 Wi-Fi UDP 는 MTU(약 1460B)를 넘는 데이터그램을 잘라 내므로, 중계 노드는 한 바퀴(약 450점)를 72점 이하의 부채꼴 조각으로 나눠 연속 `seq` 로 보낸다. 조각 하나하나가 유효한 `SCAN` 이다.
+- 센서 회전은 약 9.90Hz, ROS2 `/scan` 발행은 9.919Hz 로 측정되었다([현장 실측 5절](evidence/measurements/2026-10-06-field-patrol.md#5-우회와-남은-측정)). 패킷 빈도는 회전 빈도보다 높으므로 둘을 섞지 않는다.
+- 단위 deg·mm 는 LD19 가 UART 로 내보내는 단위와 같아 중계 MCU 가 변환하지 않는다. Host 내부는 m·rad 로 계산하며 변환은 [`host/common/units.py`](../host/common/units.py) 한 곳에서만 한다.
+- 로봇 기준 각도 = (원시각 × `lidar.angle_direction` + `lidar.mount_yaw_deg`) mod 360 이다. 설정값은 `-1` 과 `270` 이므로 원시 270/180/90/0° 가 정면/왼쪽/뒤/오른쪽이다.
+
+| # | SCAN 수신 규칙 ([`ScanDecoder`](../host/common/lidar_link.py)) |
+| :-- | :--- |
+| ①\~⑤ | 텔레메트리와 같다: `(device_id, boot_id)` 별 `seq` 역전·중복 폐기, 필수 필드 누락 폐기, 파싱 실패 폐기(두절 타이머 갱신 안 함), 모르는 `type` 폐기 + WARN, 타입 위반 폐기(`points` 가 배열 아님 포함) |
+| ⑥ | 기형 점(`dist_mm <= 0`, 수치 아닌 원소, 원소 1개 또는 4개 이상)은 그 점만 버리고 스캔은 수락한다. 버린 점 수는 호출자에게 돌려준다 |
+
+- 한 장을 통째로 버리면 약 100ms 의 측위 공백이 생기므로 ⑥을 둔다. 점이 하나도 없는 빈 스캔도 수락한다. 센서가 아무것도 못 본 것을 링크 두절로 기록하지 않기 위해서다.
+- 스캔 입력 두절(`lidar.scan_stall_timeout_ms: 1500`)과 위치 갱신 만료(`localization.pose_timeout_ms: 500`)는 별개다. 중계 노드는 보행 중에도 송신하고, Host 는 조각마다 근접 위험을 판정하며 측위 채택은 완성된 회전에 별도 조건으로 정한다.
+
+### `ODOM` (Host → ROS2 컨테이너, 5204)
+
+로봇에는 바퀴 엔코더가 없다. Host 는 실제로 보낸 명령 × 기체별 `gait_calibration` 속도로 거리를, IMU yaw 변화량으로 방향을 적분해([`host/slam/odometry.py`](../host/slam/odometry.py)) `odom_bridge.py` 로 보내고, 브리지가 `odom → base_link` tf 를 낸다.
+
+```json
+{"seq": 42, "ts": 1790000000123, "type": "ODOM", "device_id": "mechdog-01", "boot_id": "5c1e0a9b7d3f2468", "x_m": 1.204, "y_m": -0.117, "yaw_rad": 0.52, "valid": true}
+```
+
+| 필드 | 타입 | 뜻 |
+| :--- | :--- | :--- |
+| `ts` | int | 자세가 가리키는 Host epoch ms. 브리지는 수신 시각을 ROS 시각으로 쓴다 |
+| `boot_id` | str | 순찰기 프로세스 한 번의 실행 |
+| `x_m` · `y_m` · `yaw_rad` | 실수 | `odom` 프레임 위치(m)와 방위(rad, `[-π, π)`) |
+| `valid` | bool | 거짓이면 좌표를 쓰지 않는다. `0`/`1` 은 받지 않는다 |
+
+- 검증은 SCAN 규칙 ①\~⑤를 그대로 쓴다([`OdomDecoder`](../host/common/odom_link.py)). 좌표는 유한한 수여야 한다.
+- IMU 표본이 없거나 `lidar.odom_imu_stale_ms`(500ms)보다 오래되면 `valid=false` 다. `gait_calibration` 이 없는 기체는 `ODOM` 을 보내지 않는다.
+- 로봇이 `safety_latched=true` 나 `flags.obstacle=true` 를 보고하는 동안은 이동 거리를 0 으로 센다. 명령 추정과 보고 중 어느 쪽이든 정지라 하면 정지다.
+
+### `MAP_POSE` (ROS2 컨테이너 → Host, 5205)
+
+`docker/ros2/pose_bridge.py` 가 `slam_toolbox` 의 `map → base_link` 를 읽어 `tools/ops/patrol_run.py` 순찰기로 돌려준다.
+
+```json
+{"seq":42,"ts":912345,"type":"MAP_POSE","device_id":"mechdog-02","boot_id":"5c1e0a9b7d3f2468","frame_id":"map","child_frame_id":"base_link","x_m":1.204,"y_m":-0.117,"yaw_rad":0.52,"valid":true}
+```
+
+- 검증은 `ODOM` 과 같고, `frame_id`·`child_frame_id` 가 `map`·`base_link` 가 아니거나 `device_id` 가 순찰기의 `--device` 와 다르면 폐기한다([`MapPoseDecoder`](../host/common/map_pose_link.py)).
+- `valid=false` 는 마지막 자세를 갱신하지 않는다. 유효 자세가 `localization.pose_timeout_ms` 동안 오지 않으면 순찰기는 `LOST` 로 전환해 보행을 멈춘다. 이 상태는 안전 래치가 아니다.
+
+### `LaserScan` 매핑 (스캔 브리지)
+
+| `LaserScan` 필드 | 값 |
+| :--- | :--- |
+| `header.stamp` | 한 회전 첫 조각의 ROS2 수신 시각 |
+| `header.frame_id` | `laser`. `base_link` 로 두지 않는다 |
+| `angle_min` · `angle_max` · `angle_increment` | `0` · `2π − angle_increment` · `2π / len(ranges)` |
+| `range_min` · `range_max` | `lidar.range_min_mm` · `lidar.range_max_mm` ÷ 1000 (m) |
+| `ranges[i]` | `dist_mm` ÷ 1000. 빈 각도 칸은 `inf` 로 채운다 |
+
+`ranges` 는 고정 간격 배열이므로 브리지는 점을 각도 빈으로 재배열하고, 빈 개수는 센서 공칭 분해능으로 고정한다. 빈 칸을 `0` 으로 채우면 `slam_toolbox` 가 발밑에 벽이 있다고 읽는다.
+
+## 9. 스키마 확장 정책
 
 | 유형 | 예 | 절차 |
 | :--- | :--- | :--- |
-| **하위 호환 (additive)** | 새 `type` 추가, 옵션 필드 추가 | **자유롭게 진행.** PR 본문에 한 줄 기재 |
-| **파괴적 (breaking)** | 필드명·단위·의미·범위 변경, 타입 삭제 | **팀장에게 알리고** 송·수신·픽스처를 함께 수정 |
+| 하위 호환 | 새 `type`, 옵션 필드 추가 | 자유롭게 진행하고 PR 본문에 한 줄 적는다 |
+| 파괴적 | 필드명·단위·의미·범위 변경, 타입 삭제 | 송신·수신·픽스처를 함께 고친다 |
 
-> 필드를 **추가**하는 건 언제든 해도 된다. **바꾸거나 지우는 것**만 조심하면 된다.
+규칙 ④ 덕분에 한쪽이 먼저 새 타입을 보내도 기존 동작이 깨지지 않는다.
 
----
+## 10. 픽스처와 검증
 
-## 5. 텔레메트리 (ESP32 → Host PC)
-
-```json
-{
-  "seq": 88, "ts": 1756800000500,
-  "device_id": "mechdog-b",
-  "boot_id": "7f3a91c2e8b40d65",
-  "state": "PATROL",
-  "dist_cm": 47,
-  "imu": {"pitch": 1.2, "roll": -0.4, "yaw": 183.5},
-  "batt_v": 7.62,
-  "last_cmd_age_ms": 34,
-  "flags": {"lowbatt": false, "tipped": false, "link_ok": true, "obstacle": false}
-}
-```
-
-> ⚠️ **`flags.obstacle` 은 `state` 로 대체할 수 없다.** *"온보드 근거리 반사 정지가 지금
-> 걸려 있는가"* 이며, 없으면 구형 펌웨어로 보고 넘어간다(선택 필드).
->
-> `state` 의 `AVOID` 로 충분해 보이지만 그렇지 않다. 호스트가 `AVOID` 를 `STATE` 로 내려보내면
-> 로봇이 그 값을 되돌려주므로, **장애물이 사라진 뒤에도 `state` 는 계속 `AVOID` 로 온다.**
-> 되돌아온 값이 로봇의 판정인지 우리 말의 반향인지 구분할 수 없어 **해제를 알 수 없다.**
-> `safety_latched` 가 `FAILSAFE` 에 대해 같은 문제를 푸는 방식과 동일하다 (ADR-22).
->
-> 이 필드가 없으면 **회피 시퀀스가 3회를 다 돌고도 빠져나오지 못한다**(목업 시험).
-
-> **`device_id` 와 `boot_id` 는 필수다.** `device_id` 는 물리 개체를, `boot_id` 는 그 개체의 한 번의 부팅을 구분한다. ESP32는 부팅할 때마다 새 불투명 문자열(권장: 난수 64비트의 16자리 hex)을 만들고 해당 부팅 동안 유지한다. 호스트는 `(device_id, boot_id)`별로 `seq`를 검사하므로 재부팅 후 `seq=1`을 즉시 받을 수 있다. 송신자를 IP로 구분하면 DHCP·컨테이너 경계 때문에 잘못 연결될 수 있다 (DR-17).
->
-> ESP32 는 파일 로깅을 하지 않는다. **텔레메트리가 곧 로그다.**
-
-### 수신측 검증 규칙
-
-제어 명령과 대칭이다. **송신은 펌웨어(L1·L2), 수신은 호스트(팀장)** 이므로 같은 인터페이스 위험을 갖는다.
-
-| # | 규칙 |
-| :-- | :--- |
-| ① | 같은 `(device_id, boot_id)` 안에서 `seq` 역전·중복 폐기. 새 `boot_id`의 `seq=1`은 수락 |
-| ② | `seq` · `ts` · `device_id` · `boot_id` · `state` · `dist_cm` · `imu` · `batt_v` · `last_cmd_age_ms` · `flags` 중 하나라도 없으면 폐기 |
-| ③ | **모르는 `state` 는 폐기 + WARN** — 상태 추가를 하위 호환으로 만든다 |
-| ④ | `batt_v` 가 2S 리튬 물리 범위(6.0\~8.6V) 밖이거나 `dist_cm` 이 음수면 폐기 |
-| ⑤ | `flags.tipped` 인데 `state` 가 `FAILSAFE` 가 아니면 **폐기 + WARN** |
-
-> **④ 의 상한이 만충보다 높은 이유** — 2S 만충은 8.4V 이고 ADC·분압 오차는 ±2\~3% 다. 상한을 만충에 딱 맞추면 **충전을 마친 로봇의 정상 레코드가 통째로 폐기된다** (2026-09-12 실기에서 정지 중 34건 중 9건). 여유 0.2V 가 실측 최댓값 8.46V 를 담는다. 저전압 **판정**(경고 7.0V·셧다운 6.6V)은 이 값과 무관하다 ([ADR-30](DECISIONS.md)).
->
-> **⑤ 는 값이 아니라 레코드 안의 모순을 본다.** `tipped` 는 온보드 안전 로직이 이미 발동했다는 뜻이므로 상태는 `FAILSAFE` 여야 한다. 순찰 중이라고 보고하는 레코드는 둘 중 하나가 틀린 것이고, 어느 쪽이든 그것을 믿고 대시보드를 갱신하면 안 된다.
->
-> `lowbatt` 은 다르다. 경고 수준이라 `PATROL` 과 공존할 수 있으므로 모순이 아니다 — ⑤ 를 `flags` 전체로 확대하면 정상 레코드를 폐기하게 된다.
-
-### 정본 픽스처
+정본은 문서와 픽스처이고 구현은 Python 과 C++ 두 벌이다. 두 구현이 같은 픽스처를 통과해야 하므로, 한쪽만 바꾸면 CI 가 실패한다.
 
 | 파일 | 역할 |
 | :--- | :--- |
-| `tests/fixtures/telemetry_samples.jsonl` | 유효 레코드 — **FSM 상태 13종 전부 + 안전 임계 경계값** |
-| `tests/fixtures/telemetry_invalid.jsonl` | 폐기 대상 + 기대 동작 |
-| `tests/test_telemetry_fixtures.py` | 스키마 + **`config.yaml` 안전 임계와의 교차 검증** |
+| `tests/fixtures/protocol_samples.jsonl` | 유효 명령 11종과 경계값 |
+| `tests/fixtures/protocol_sessions.jsonl` | Host 재시작, 이전 세션 폐기, 정수·부호 검증 |
+| `tests/fixtures/protocol_invalid.jsonl` | 폐기·클램핑 대상과 `_expect` 기대 동작 |
+| `tests/fixtures/telemetry_samples.jsonl` · `telemetry_invalid.jsonl` | 상태 13종, 안전 임계 경계값, 폐기 대상 |
+| `tests/fixtures/lidar_samples.jsonl` · `lidar_invalid.jsonl` | 유효 거리 경계값, 폐기·부분 수락 대상 |
+| [`host/common/protocol.py`](../host/common/protocol.py) | `CommandEncoder`·`CommandDecoder`·`TelemetryDecoder`. C++ 파서의 참조 구현 |
+| [`firmware/mechdog_motion/test/test_command_parser.cpp`](../firmware/mechdog_motion/test/test_command_parser.cpp) | C++ 파서가 같은 픽스처를 호스트 컴파일로 읽어 대조 |
+| `tests/test_protocol_fixtures.py` · `test_protocol.py` · `test_telemetry_fixtures.py` · `test_lidar_link.py` | 픽스처 일관성, 구현 검증, `config.yaml` 교차 검증 |
 
-> **교차 검증이 핵심이다.** 픽스처에 `battery_warn_v` · `battery_shutdown_v` · `tip_angle_deg` ·
-> `obstacle_stop_cm` · `cmd_timeout_ms` · `link_loss_failsafe_ms` 의 **경계값이 정확히 등장해야** 하며,
-> 없으면 CI 가 실패한다. **config 를 바꾸면 픽스처도 함께 바꾸도록 강제**하는 장치다.
-> 자세한 내용은 [엔지니어링 가이드](ENGINEERING_GUIDE.md) 1장.
-
----
-
-## 6. 검증 — 사람의 규칙 준수에 의존하지 않는다
-
-정본은 문서가 아니라 **픽스처**다. 문서와 구현이 어긋나면 CI 가 잡는다.
-
-| 파일 | 역할 |
-| :--- | :--- |
-| `tests/fixtures/protocol_samples.jsonl` | 유효 메시지 정본 (11종 + 경계값) |
-| `tests/fixtures/protocol_sessions.jsonl` | Host 재시작·이전 세션 폐기·정수/부호 검증 |
-| `tests/fixtures/protocol_invalid.jsonl` | 폐기·클램핑 대상 + 기대 동작 |
-| `tests/test_protocol_fixtures.py` | 픽스처 자체의 일관성 검증 |
-| **`host/common/protocol.py`** | **송신·수신 구현 (Python).** 이 문서의 구현체이며 C++ 파서의 참조 구현 |
-| `tests/test_protocol.py` | 위 구현을 픽스처로 검증 — 기대값을 `_expect` 에서 읽는다 |
-
-> **문서가 정본이고 구현은 둘(Python·C++)이다.** `protocol.py` 를 정본으로 삼지 않는 이유는 펌웨어가 그것을 import 할 수 없기 때문이다. 대신 양쪽 모두 같은 픽스처를 통과하게 하여 어긋남을 CI 로 막는다.
-
-**송신측(Python)과 수신측(C++)은 같은 픽스처로 검증한다.** 한쪽만 바꾸면 CI 가 실패한다.
-
-### 구현자 체크리스트
-
-- [ ] 11종 전부 파싱되는가 (`protocol_samples.jsonl` 전 라인)
-- [ ] 규칙 ①\~⑤ 가 순서대로 동작하는가 (`protocol_invalid.jsonl` 의 `_expect` 대로)
-- [ ] `step` 500 → 100 으로 **클램핑**되는가 (폐기가 아니라)
-- [ ] `type: "FUTURE_CMD"` 수신 시 크래시 없이 WARN 만 남기는가
-- [ ] 파싱 실패 패킷이 타임아웃 카운터를 갱신하지 **않는가**
-
-> 새 타입을 추가하면 픽스처에도 한 줄 추가한다. 빠뜨리면
-> `test_samples_cover_every_known_type` 이 잡는다.
+- 텔레메트리 픽스처에는 `battery_warn_v`·`battery_shutdown_v`·`tip_angle_deg`·`obstacle_stop_cm`·`cmd_timeout_ms`·`link_loss_failsafe_ms` 의 경계값이, LiDAR 픽스처에는 `range_min_mm`·`range_max_mm` 의 경계값이 정확히 들어 있어야 한다. 설정을 바꾸면 픽스처도 함께 바꾸게 하는 장치다.
+- 기대값을 픽스처의 `_expect` 에 두는 이유는 C++ 쪽도 같은 파일로 대조해야 하기 때문이다.
+- 새 타입을 추가하면 픽스처에도 한 줄 넣는다. 빠뜨리면 `test_samples_cover_every_known_type` 이, 이 문서에서 빠뜨리면 `test_protocol_doc_documents_every_known_type` 이 실패한다.
