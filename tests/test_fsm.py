@@ -72,7 +72,7 @@ def test_code_table_matches_the_architecture_document() -> None:
     """
     doc = ROOT / "docs" / "ARCHITECTURE.md"
     body = doc.read_text(encoding="utf-8")
-    table = body[body.index("## 3. 행동 상태 전이표") : body.index("### 3.1 대응 에스컬레이션")]
+    table = body[body.index("### 5.2 행동 상태 전이표") : body.index("### 5.3 대응 에스컬레이션")]
 
     documented: set[tuple[str, str]] = set()
     for line in table.splitlines():

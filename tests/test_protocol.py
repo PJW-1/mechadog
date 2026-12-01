@@ -594,7 +594,7 @@ def test_fsm_states_match_the_transition_table() -> None:
     """
     doc = ROOT / "docs" / "ARCHITECTURE.md"
     body = doc.read_text(encoding="utf-8")
-    table = body[body.index("## 3. 행동 상태 전이표") : body.index("### 3.1 대응 에스컬레이션")]
+    table = body[body.index("### 5.2 행동 상태 전이표") : body.index("### 5.3 대응 에스컬레이션")]
 
     # **표의 1열(현재 상태)과 3열(다음 상태)만 읽는다.**
     # 이전에는 구역 전체에서 대문자 백틱을 긁어모았는데, 그러면 트리거와 설명문의
