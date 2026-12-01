@@ -126,6 +126,38 @@ def test_a_yes_asked_before_the_suspicion_is_not_counted(
     assert [r.detail["vlm_yes"] for r in timeouts] == [counted]
 
 
+def _answer(parts, at: int, value: bool = True) -> None:
+    """`at` 에 판독을 걸고 곧바로 `value` 로 답을 받는다."""
+    parts.monitor.ask(FRAME, at)
+    parts.vlm.slot = _down(value)
+    parts.monitor.take_reading(at + 50)
+
+
+def test_yes_counting_skips_the_entry_yes_and_the_gap_and_survives_a_no(
+    parts, cfg: dict, caplog: pytest.LogCaptureFixture
+) -> None:
+    """의심 중 «예» 를 세는 규칙 — 의심에 들게 한 «예» 는 세지 않고 간격의 기준만 된다.
+    `fsm.fall_confirm_gap_ms` 안에 건 «예» 는 세지 않고, 사이에 «아니오» 가 와도 센 것은 이어진다.
+    센 횟수는 제한 시간 로그(`fall_suspect_timeout` 의 `vlm_yes`)로 본다."""
+    fall = parts.monitor
+    every = int(cfg["vision"]["vlm"]["patrol_interval_ms"])
+    gap = int(cfg["fsm"]["fall_confirm_gap_ms"])
+    fall.ask(FRAME, T0)  # 첫 순찰 판독 시각을 잡는다
+    entry = T0 + every
+    _answer(parts, entry)  # 순찰 판독 «예» 로 의심에 든다 — 세지 않는다
+    assert fall.suspected
+    _answer(parts, entry + gap // 2)  # 진입 «예» 와 간격 안 — 세지 않는다
+    _answer(parts, entry + gap)  # 1
+    _answer(parts, entry + gap + gap // 2, value=False)  # «아니오» — 센 것을 지우지 않는다
+    _answer(parts, entry + 2 * gap)  # 2
+    assert not fall.confirmed
+    limit = int(cfg["fsm"]["fall_suspect_timeout_ms"])
+    with caplog.at_level(logging.INFO, logger="mechadog.runtime"):
+        fall.watch(entry + 50 + limit)
+    timeouts = [r for r in caplog.records if getattr(r, "event", "") == "fall_suspect_timeout"]
+    assert [r.detail["vlm_yes"] for r in timeouts] == [2]
+
+
 def test_a_dead_worker_frees_the_slot_without_a_verdict(parts, cfg: dict) -> None:
     """워커가 죽어 `take()` 가 `None` 이면 기다림만 풀고 아무 판정도 하지 않는다."""
     fall = parts.monitor
