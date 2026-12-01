@@ -277,6 +277,48 @@ def test_a_rule_frame_that_vanished_before_its_cross_check_still_leaves_a_review
     ]
 
 
+def test_a_rule_frame_still_waiting_at_the_timeout_does_not_suppress_the_review(
+    parts, cfg: dict
+) -> None:
+    """제한 시간에 규칙 프레임이 판독기를 기다리기만 하는 중이면 반복 판독 기록을 남긴다 —
+    다음 프레임에서 규칙이 풀리면 그 대기가 지워져 교차검증 결과가 생기지 않는다."""
+    fall = parts.monitor
+    gap = int(cfg["fsm"]["fall_confirm_gap_ms"])
+    need = int(cfg["fsm"]["fall_review_vlm_yes"])
+    limit = int(cfg["fsm"]["fall_suspect_timeout_ms"])
+    fall.suspect("yolox", T0)
+    for n in range(need):
+        _answer(parts, T0 + 100 + n * gap)
+    rule_frame = SimpleNamespace(
+        jpeg=b"rule", frame_seq=7, fallen=SimpleNamespace(fallen=True, aspect=2.0, still_ms=3000)
+    )
+    parts.zone.waiting = True
+    fall.ask(rule_frame, T0 + limit - 500)  # 예산 안 — 판독을 기다리는 중에 제한 시간이 온다
+    fall.watch(T0 + limit)
+    assert [(kind, judgement["reason"]) for kind, _frame, judgement in parts.records] == [
+        ("fall_review_required", "repeated_vlm_yes")
+    ]
+
+
+def test_the_last_yes_finished_on_the_timeout_tick_is_counted(parts, cfg: dict) -> None:
+    """런타임은 판독 수거보다 `watch()` 를 먼저 부른다. 제한 시간 틱에 막 끝난 «예» 가
+    기준을 채우는 마지막 «예» 라면 그것을 세고 기록한다."""
+    fall = parts.monitor
+    gap = int(cfg["fsm"]["fall_confirm_gap_ms"])
+    need = int(cfg["fsm"]["fall_review_vlm_yes"])
+    limit = int(cfg["fsm"]["fall_suspect_timeout_ms"])
+    fall.suspect("yolox", T0)
+    for n in range(need - 1):
+        _answer(parts, T0 + 100 + n * gap)
+    last = SimpleNamespace(jpeg=b"last")
+    fall.ask(last, T0 + limit - 200)  # 판독을 걸었고 답이 슬롯에 와 있다 — 아직 줍지 않았다
+    parts.vlm.slot = _down()
+    fall.watch(T0 + limit)
+    assert len(parts.records) == 1
+    _kind, frame, judgement = parts.records[0]
+    assert frame is last and judgement["vlm_yes"] == need
+
+
 def test_a_suspicion_lost_before_the_timeout_leaves_no_review(parts, cfg: dict) -> None:
     """«확인 필요» 는 제한 시간 경로에서만 남긴다 — 대상을 잃어 끝난 의심은 남기지 않는다."""
     fall = parts.monitor

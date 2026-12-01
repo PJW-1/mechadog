@@ -149,6 +149,8 @@ class FallMonitor:
         if not self._behavior.tracking:
             self._end(now_ms)
         elif not self._confirmed and now_ms - self._since >= self._timeout_ms:
+            # 런타임은 이 틱의 판독 수거보다 먼저 여기를 부른다 — 막 끝난 «예» 를 먼저 센다.
+            self.take_reading(now_ms)
             LOG.info("fall_suspect_timeout", vlm_yes=self._yes)
             self._review_repeated_yes(now_ms)
             self.resolve(now_ms)
@@ -163,8 +165,9 @@ class FallMonitor:
         frame = self._yes_frame
         if self._since is None or frame is None or self._yes < self._review_yes:
             return
-        rule_waiting = self._rule_wait_since is not None and not self._rule_seen
-        if self._cross_recorded or self._cross_pending is not None or rule_waiting:
+        # 규칙 프레임이 판독을 기다리기만 하는 중이면 건너뛰지 않는다 — 다음 프레임에서 규칙이
+        # 풀리면 그 대기가 지워져 교차검증 결과도 남지 않는다.
+        if self._cross_recorded or self._cross_pending is not None:
             return  # 규칙 확정 프레임의 교차검증이 이 의심을 판정했다(곧 판정한다)
         # `rule_yes` 를 싣지 않는다 — 그 키가 있으면 관제·세션 기록이 교차검증 결과로 읽는다.
         judgement = {
