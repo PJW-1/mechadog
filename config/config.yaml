@@ -59,7 +59,7 @@ network:
   cmd_rate_hz: 10       # FR-5.1 — 변화 없어도 고정 송신
   telemetry_rate_hz: 10 # FR-1.4
 
-safety:                 # Tier 1 — 온보드에서만 판정 (아키텍처 1.2 불변 규칙)
+safety:                 # Tier 1 — 온보드에서만 판정 (아키텍처 2절 불변 규칙)
   cmd_timeout_ms: 600         # FR-1.3
   link_loss_failsafe_ms: 3000 # FR-1.5
   obstacle_stop_cm: 7         # FR-2.2 — 2026-10-06 25→7 (펌웨어 kObstacleStopCm 와 같은 값). LiDAR 정지가 먼저다
@@ -97,7 +97,7 @@ actions:
     0: stand_four_legs   # 기본 자세 복귀 (FR-9.2.3 `posture.return_before_move`)
     1: sit_dowm          # 앉기 — `posture.escalation_steps` 의 `sit`.
                          # 벤더 오타 그대로다. 고쳐 적으면 못 찾는다
-    2: go_prone          # 엎드림 — `FAILSAFE` 안정 자세 (아키텍처 3.1 `F` 행)
+    2: go_prone          # 엎드림 — `FAILSAFE` 안정 자세 (아키텍처 5.3 `F` 행)
 
 # ══════════════════════════════════════════════════════════════
 #  운용 모드 (FR-11 · ADR-33 · WBS 3.4.4)
@@ -119,7 +119,7 @@ fsm:
   patrol_scan_enabled: true
   patrol_scan_interval_s: 10  # FR-2.4
   scan_duration_s: 3
-  # 부호 주의 — 양수 pitch 는 앞이 «내려간다» (PROTOCOL 2절 · ROS REP-103). 그래서 «고개를
+  # 부호 주의 — 양수 pitch 는 앞이 «내려간다» (PROTOCOL 3절 · ROS REP-103). 그래서 «고개를
   # 드는» 자세는 음수이고, 설정 검증이 0 이상을 거부한다.
   scan_pitch_deg: -15         # 스캔은 위를 훑는다. yaw는 불가 — ADR-11
   alert_pitch_deg: -15        # FR-3.3 — 경계 자세는 «고개를 든다» = 음수
@@ -231,7 +231,7 @@ vision:
     #      디코드된 모델을 넣으면 좌표가 두 번 변환돼 박스가 엉뚱한 곳에 찍힌다.
     #
     # ⚠️ 아래 수치는 공개 사진 기준이며 확정값이 아니다. FR-9 판정은 XIAO 실기로 한다.
-    #      Roboflow test AP50 0.858 · Mendeley test AP50 0.966 (`docs/PPE_ACCEPTANCE.md`)
+    #      Roboflow test AP50 0.858 · Mendeley test AP50 0.966 (`docs/evidence/PPE_ACCEPTANCE.md`)
     #      운용 경로 목업에서 정상 착용자 → 위반 2/108 (이전 후보 v23b 7/108)
     #      v5: 같은 시험셋 AP50 0.853 → 0.818 (−0.035, 정면 공개 사진에서 일부 손실 —
     #      로봇은 아래에서 올려다보므로 감수) · 하단각도 검증 58장 착용자 → 적합 43 → 58,
@@ -392,7 +392,7 @@ localization:           # Track A(LiDAR) 확정 — OI-9 닫힘 (docs/DECISIONS.
   pose_timeout_ms: 500        # FR-6.6 — 초과 시 STATE_LOST
 
 # ══════════════════════════════════════════════════════════════
-#  에스컬레이션 (아키텍처 3.1) — FSM 상태와 직교하는 대응 강도 축
+#  에스컬레이션 (아키텍처 5.3) — FSM 상태와 직교하는 대응 강도 축
 # ══════════════════════════════════════════════════════════════
 escalation:
   l1_to_l2_hold_s: 10          # L1 관찰이 이만큼 지속되고 미인증이면 L2
@@ -533,7 +533,7 @@ logging:                # NFR-3④
 # ══════════════════════════════════════════════════════════════
 #  LiDAR 측위 · 매핑 · 구역 순찰 (FR-6 · FR-7 · Phase 2 · ADR-18)
 #
-#  단위는 **규약과 같다** — mm · deg · ms (PROTOCOL.md 2절). 내부 계산의
+#  단위는 **규약과 같다** — mm · deg · ms (PROTOCOL.md 3절). 내부 계산의
 #  m · rad 로는 `host/common/units.py` 가 경계에서 한 번만 바꾼다.
 #
 #  여기에는 다른 절에 없는 값만 둔다. 아래는 그대로 읽어 쓴다:
@@ -720,7 +720,7 @@ lidar:
 
   # ── 오도메트리 전달 (WBS 5.4.3 · 호스트 → ROS2 컨테이너 `odom_bridge`) ──
   # 런타임(`--lidar-device`)과 `tools/ops/patrol_run.py` 가 보낸 명령 × `gait_calibration` + IMU yaw 변화량으로 만든
-  # `odom` 자세를 ODOM 전문(docs/PROTOCOL_LIDAR.md 8절)으로 보낸다. 5201(스캔)·
+  # `odom` 자세를 ODOM 전문(docs/PROTOCOL.md 8절)으로 보낸다. 5201(스캔)·
   # 5202(`lidar_live_map` 자세 입력)·5203(스캔 복사 전달)과 **다른 포트**여야 한다.
   odom_host: 127.0.0.1
   odom_port: 5204
@@ -758,7 +758,7 @@ lidar:
 #  자막으로도 낸다. 로봇 스피커(MP3 모듈, escalation.sound)와는 다른 경로다(ADR-38).
 #
 #  Piper 는 `pip install --no-deps piper-tts==1.8.0 pathvalidate` 로 따로 깐다 — 의존성을
-#  끌어오면 onnxruntime 이 DirectML 판을 가린다 (`requirements.txt` · CONTRIBUTING 8절).
+#  끌어오면 onnxruntime 이 DirectML 판을 가린다 (`requirements.txt` · CONTRIBUTING 7절).
 # ══════════════════════════════════════════════════════════════
 broadcast:
   # 켜 둔다 — Piper·모델이 없는 PC 에서는 `broadcast_disabled` 경고 한 번을 남기고

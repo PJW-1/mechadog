@@ -87,7 +87,7 @@ def test_host_cannot_leave_failsafe_while_the_robot_reports_it(clock, cfg) -> No
 
 
 def test_reset_works_once_the_robot_reports_recovery(clock, cfg) -> None:
-    """페일세이프를 벗어날지는 **로봇이 정하고 호스트가 따라간다** (아키텍처 1.2)."""
+    """페일세이프를 벗어날지는 **로봇이 정하고 호스트가 따라간다** (아키텍처 2절)."""
     b = _behavior(clock, cfg)
     b.note_robot_latch(True)
     b.event(Event.ONBOARD_FAILSAFE, now_ms=clock.ms)
@@ -104,7 +104,7 @@ def test_echoed_failsafe_state_does_not_lock_the_host(clock, cfg) -> None:
     `state="FAILSAFE"` 는 *우리가 알려준 것의 반향*일 수 있고 그것과 로봇 자신의
     판정을 구분할 수 없다. 반향을 근거로 잠그면 해제 수단이 사라진다.
 
-    래치는 반향되지 않으므로 이 함정을 피한다 (PROTOCOL 2절).
+    래치는 반향되지 않으므로 이 함정을 피한다 (PROTOCOL 5절).
     """
     b = _behavior(clock, cfg)
     b.event(Event.START_PATROL, now_ms=clock.ms)

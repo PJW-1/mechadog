@@ -1,4 +1,4 @@
-"""대응 에스컬레이션 검증 (WBS 3.8.3 · 아키텍처 3.1).
+"""대응 에스컬레이션 검증 (WBS 3.8.3 · 아키텍처 5.3).
 
 **이 파일이 지키는 것은 정책이다.** 단계가 오르는 것은 여러 경로로 쉽게 확인되지만
 *"내려오는 길이 있는가"* 는 시험하지 않으면 알 수 없다 — 그리고 그것이 없으면
@@ -249,7 +249,7 @@ def test_failsafe_does_not_release_automatically(esc: Escalation) -> None:
 
 
 def test_robot_unlatch_releases_failsafe(esc: Escalation) -> None:
-    """`RESET_CONFIRMED` 는 로봇이 실제로 래치를 풀었다는 확인이다 (PROTOCOL 2절)."""
+    """`RESET_CONFIRMED` 는 로봇이 실제로 래치를 풀었다는 확인이다 (PROTOCOL 4절)."""
     esc.note_event("ESTOP", T0)
     esc.note_event("RESET_CONFIRMED", T0 + 5000)
     assert esc.level is Level.L0

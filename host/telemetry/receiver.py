@@ -1,10 +1,10 @@
 """텔레메트리 수신 및 사건 변환 (FR-1.4).
 
 로봇이 10Hz 로 보내는 레코드를 받아 FSM 사건(`ONBOARD_FAILSAFE`·`ONBOARD_AVOID` 등)으로
-바꾼다. 소켓을 만지지 않는다 (ENGINEERING_GUIDE 2.1).
+바꾼다. 소켓을 만지지 않는다 (CONTRIBUTING 5절).
 
 ⚠️ 호스트는 안전을 판정하지 않는다 — 전압·기울기를 보고 사건을 만들지 않고, 로봇이 보고한
-상태·플래그의 변화만 옮긴다 (아키텍처 1.2 · ADR-21 · ADR-22). 값은 `Reading` 으로 올려 화면이
+상태·플래그의 변화만 옮긴다 (아키텍처 2절 · ADR-21 · ADR-22). 값은 `Reading` 으로 올려 화면이
 표시한다.
 """
 
@@ -34,11 +34,11 @@ class Reading:
     #: 로봇의 **자체 안전 래치**. `state` 와 달리 호스트가 내려보낸 값의 반향이
     #: 아니다 — `FAILSAFE` 는 `STATE` 로도 내려가므로 되돌아온 것과 구분할 수 없다.
     #: 그래서 규약이 *"송신측은 `safety_latched=false` 를 확인해야 한다"* 고 못박았다
-    #: (PROTOCOL 2절 안전 정지와 해제). 구형 펌웨어는 이 필드가 없어 `None` 이다.
+    #: (PROTOCOL 4절 안전 정지와 해제). 구형 펌웨어는 이 필드가 없어 `None` 이다.
     safety_latched: bool | None = None
     #: 로봇이 **마지막으로 받아들인** 명령의 경과 시각. 우리가 10Hz 로 보내는데도
     #: 이 값이 계속 커지면 **로봇이 우리 명령을 폐기하고 있다** — 호스트 재시작으로
-    #: seq 가 되돌아간 경우가 대표적이다 (PROTOCOL 4절 세션 개시).
+    #: seq 가 되돌아간 경우가 대표적이다 (PROTOCOL 2절 세션 개시).
     last_cmd_age_ms: int | None = None
     #: 온보드 근거리 반사 정지가 지금 걸려 있는가 — 반향되지 않는 로봇 판정이다 (ADR-22).
     #: 없으면 `None` (구형 펌웨어).
@@ -131,7 +131,7 @@ class TelemetryReceiver:
         """레코드 하나를 받아 사건으로 바꾼다.
 
         **폐기된 레코드는 아무 사건도 내지 않는다.** 깨진 데이터를 근거로 상태를
-        옮기면 규약의 검증 규칙이 무의미해진다 (PROTOCOL.md 5절).
+        옮기면 규약의 검증 규칙이 무의미해진다 (PROTOCOL.md 7절).
         """
         result: DecodeResult = self._decoder.decode(raw)
         if not result.accepted or result.message is None:

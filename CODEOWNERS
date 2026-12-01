@@ -38,7 +38,7 @@
 # /docs/                            @MEMBER_C
 # /.github/                         @MEMBER_C
 #
-# ⚠️ 통신 규약 — 3인 전원 리뷰 (CONTRIBUTING.md 5절)
+# ⚠️ 통신 규약 — 3인 전원 리뷰 (PROTOCOL.md 9절)
 # /host/common/protocol.py                        @PJW-1 @MEMBER_A @MEMBER_B @MEMBER_C
 # /firmware/mechdog_motion/src/command_parser.h   @PJW-1 @MEMBER_A @MEMBER_B @MEMBER_C
 # /firmware/mechdog_motion/src/command_parser.cpp @PJW-1 @MEMBER_A @MEMBER_B @MEMBER_C

@@ -160,7 +160,7 @@ def test_returning_to_the_same_onboard_state_does_not_repeat_afterwards() -> Non
         assert r.ingest(record(state="FAILSAFE", flags=_TIPPED)).events == ()
 
 
-# ── ⚠️ 호스트가 안전을 판정하지 않는다 (아키텍처 1.2) ──────────
+# ── ⚠️ 호스트가 안전을 판정하지 않는다 (아키텍처 2절) ──────────
 def test_low_voltage_alone_does_not_trigger_failsafe() -> None:
     """**전압이 낮아도 호스트가 페일세이프를 만들지 않는다.**
 

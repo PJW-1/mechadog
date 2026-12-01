@@ -8,7 +8,7 @@
 빌드에서 `--battery` 로 따로 본다(가변전원 없이 보행 부하로 교차를 만든다).
 
 ⚠️ **기준기에서 수행한다** — 게이트 검수는 `phase1_reference` 개체에서만 인정된다
-(CONTRIBUTING 1절). 다른 기체의 통과는 검수가 아니다.
+(CONTRIBUTING 2절 검수 기준기). 다른 기체의 통과는 검수가 아니다.
 
 ⚠️ **로봇을 받침대에 올려 다리를 공중에 띄운다.** 이 도구는 실제로 걷게 한다.
 
@@ -54,7 +54,7 @@ _TIMEOUT_LINE = re.compile(r"FAILSAFE: command timeout")
 
 
 def motion_stddev(rows: list[dict]) -> float:
-    """구간의 IMU 흔들림. **판정을 소켓에서 떼어 둔다** (CONTRIBUTING 5.2)."""
+    """구간의 IMU 흔들림. **판정을 소켓에서 떼어 둔다** (CONTRIBUTING 5절)."""
     pitches = [r["imu"]["pitch"] for r in rows if isinstance(r.get("imu"), dict)]
     rolls = [r["imu"]["roll"] for r in rows if isinstance(r.get("imu"), dict)]
     if len(pitches) < 3:

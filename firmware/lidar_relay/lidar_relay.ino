@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════════════════
 //  firmware/lidar_relay — LD19 → UART2 → ESP32 → Wi-Fi UDP → Host PC
 //
-//  정본 : docs/PROTOCOL_LIDAR.md · docs/internal/HARDWARE.md(LD19 배선)
+//  정본 : docs/PROTOCOL.md 8절 · docs/internal/HARDWARE.md(LD19 배선)
 //  링크 : LiDAR 중계 노드 → Host PC, UDP 5201 (lidar.scan_port)
 //
 //  배선 (docs/internal/HARDWARE.md):
@@ -81,7 +81,7 @@ void makeDeviceId() {
 }
 
 void makeBootId() {
-  // 부팅마다 새 64비트 난수의 16자리 hex (PROTOCOL_LIDAR 2절 권장)
+  // 부팅마다 새 64비트 난수의 16자리 hex (PROTOCOL.md 2절 `device_id` 와 `boot_id` 권장)
   snprintf(boot_id, sizeof(boot_id), "%08x%08x", esp_random(), esp_random());
 }
 

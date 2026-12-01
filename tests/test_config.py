@@ -327,7 +327,7 @@ def test_stream_limit_below_nfr_floor_is_rejected(cfg: dict) -> None:
 
 
 def test_escalation_led_covers_all_levels(cfg: dict) -> None:
-    """L0~L3 과 페일세이프의 색상이 모두 정의되어 있어야 한다 (아키텍처 3.1).
+    """L0~L3 과 페일세이프의 색상이 모두 정의되어 있어야 한다 (아키텍처 5.3).
 
     색상이 빠지면 그 단계에서 로봇 상태를 읽을 수 없다.
     """
@@ -734,7 +734,7 @@ def test_missing_amplitude_still_passes() -> None:
 
 
 def test_unit_profiles_are_not_copies_of_each_other() -> None:
-    """⚠️ **한 기체의 값을 다른 기체에 복사하지 않는다** (CONTRIBUTING 6절).
+    """⚠️ **한 기체의 값을 다른 기체에 복사하지 않는다** (CONTRIBUTING 2절).
 
     서보 오프셋 비대칭이 개체마다 다르고 그 차이가 곧 속도·선회율·직진 편향의
     차이로 나온다. 실제로 `mechdog-01` 은 직진이 **좌**로 휘고 `mechdog-02` 는
@@ -796,7 +796,7 @@ def test_mount_rotation_only_accepts_zero_or_one_eighty(tmp_path: Path) -> None:
         load_with(90)
 
 
-# ── 자세각 부호 (2026-09-15 실측 · PROTOCOL 2절) ──────────────────
+# ── 자세각 부호 (2026-09-15 실측 · PROTOCOL 3절) ──────────────────
 
 
 def test_head_up_postures_are_negative(cfg: dict) -> None:

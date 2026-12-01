@@ -14,7 +14,7 @@
 - 데드존을 뺀 나머지를 비례 구간으로 쓴다 — 경계에서 조향각이 0 에서 시작한다.
 - 기체별 `gait_calibration.straight_bias_deg` 는 걷는 동안(데드존 밖)에만, 드리프트를
   거스르는 방향의 조향에만 더한다. 값이 없는 기체는 보정하지 않는다 (ADR-40 · 측정:
-  `docs/measurements/2026-09-18-turn-rate-curve.md`).
+  `docs/evidence/measurements/2026-09-18-turn-rate-curve.md`).
 
 ## 거리 유지 (FR-3.5.2 · `3.5.8`)
 

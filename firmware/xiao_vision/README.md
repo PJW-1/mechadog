@@ -74,7 +74,7 @@ WBS 4.2.2 의 기준은 **VGA에서 15fps 이상**을 두 번 연속 확인하�
 >
 > 클라이언트 입장에서 이 "대기"는 **죽은 스트림과 구분되지 않는다** — 한 장도 못 받고
 > 타임아웃으로 끝난다. 2026-09-14 실측에서 나중에 붙은 쪽은 2회 모두 `0 프레임 · TimeoutError`
-> 였고 먼저 붙은 쪽은 fps 가 그대로였다([측정](../../docs/measurements/2026-09-14-camera-frame.md)).
+> 였고 먼저 붙은 쪽은 fps 가 그대로였다([측정](../../docs/evidence/measurements/2026-09-14-camera-frame.md)).
 > 화면이 검을 때 카메라 고장이나 네트워크부터 의심하지 말고 **다른 수신자가 붙어 있는지 먼저 본다.**
 
 2026-09-08 실물 검수에서는 OV3660과 8MB PSRAM을 인식했고, VGA 스트림을
@@ -122,7 +122,7 @@ with urllib.request.urlopen("http://<XIAO-IP>:82/audio", timeout=5) as r, wave.o
 > 서로 막지 않는다. 마이크 초기화가 실패했으면 `/audio`는 `503`과
 > `{"ok":false,"error":"mic unavailable"}`로 답한다.
 
-2026-09-23 실측 요약([측정](../../docs/measurements/2026-09-23-xiao-mic.md)):
+2026-09-23 실측 요약([측정](../../docs/evidence/measurements/2026-09-23-xiao-mic.md)):
 
 - **마이크 단독(USB, `mic_probe`)**: PC faster-whisper `medium`으로 **6/6** 인식했다. 30 cm와 1 m에서
   이름 「김민수」까지 정확했고 무음에서 문장을 지어내지 않았다.
@@ -135,7 +135,7 @@ with urllib.request.urlopen("http://<XIAO-IP>:82/audio", timeout=5) as r, wave.o
   2.5 Mbps에서 막혔고, 복잡한 장면에서 프레임이 31 KB로 커지면 **영상만으로도 9.4 fps**까지
   내려갔다. 2026-09-25 재측정(`mechdog-02` 의 XIAO)에서는 VGA **31.3 fps · 프레임 평균 20.8 KB ·
   5,333 kbps** 로 15fps 기준(WBS 4.2.2)을 넘었고 2.5 Mbps 천장은 재현되지 않았다 — PC 유선 랜·단순
-  장면·강제 냉각 조건이다([측정](../../docs/measurements/2026-09-25-xiao-core-and-stream.md)).
+  장면·강제 냉각 조건이다([측정](../../docs/evidence/measurements/2026-09-25-xiao-core-and-stream.md)).
 - 이 측정은 조용한 실내에서만 했다. 1 m 초과 거리와 공장 소음은 시험하지 않았고, 1 m에서는
   rms가 무음과 가까웠다. 로봇 탑재 실기는 위 WBS 4.7.19 결과를 따른다(서 있는 상태 1 m 통과,
   보행 중에는 서보 소음으로 어렵다).

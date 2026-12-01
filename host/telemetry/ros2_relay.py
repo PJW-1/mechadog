@@ -70,7 +70,7 @@ def forward_scan(sock: socket.socket, raw: bytes, peer: tuple[str, int]) -> bool
 
     실패(목적지가 아직 없어 나는 `ConnectionResetError` · 그 외 `OSError`)는
     예외를 올리지 않는다 — 순찰을 멈출 이유가 아니다. 반환값만 알리고 로그는
-    호출부가 상태 전이일 때만 남긴다 (ENGINEERING_GUIDE 1.3).
+    호출부가 상태 전이일 때만 남긴다 (CONTRIBUTING 4절).
     """
     try:
         sock.sendto(raw, peer)

@@ -1,4 +1,4 @@
-"""행동 상태 머신 — 전이표 13상태 (아키텍처 3절).
+"""행동 상태 머신 — 전이표 13상태 (아키텍처 5.2).
 
 전이는 데이터(표)이고 엔진은 그 표만 본다 — 엔진 본문에는 상태 이름이 없다. 상태나
 전이를 추가할 때 엔진은 손대지 않는다 (ADR-14).
@@ -17,7 +17,7 @@
 막는다(`LATCH_GUARDED`) — 자동 복귀는 없다 (ADR-21).
 
 전이표에 없는 것 — 명령 타임아웃 600ms(온보드 Tier 1)와 `ALERT` 에서의 PPE 위반(단계
-축 `behavior/escalation.py` 소관)이다 (아키텍처 3절).
+축 `behavior/escalation.py` 소관)이다 (아키텍처 5.2).
 """
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ class Transition:
     dst: str
 
 
-#: 전이표. 아키텍처 3절의 표와 일치해야 하며 `tests/test_fsm.py` 가 상태 이름을
+#: 전이표. 아키텍처 5.2의 표와 일치해야 하며 `tests/test_fsm.py` 가 상태 이름을
 #: `protocol.FSM_STATES` 와 대조한다.
 TRANSITIONS: tuple[Transition, ...] = (
     # ── 순찰 루프 ──
@@ -163,7 +163,7 @@ class StateTimer:
     switch: tuple[str, ...] | None = None
 
 
-#: 상태 체류 타이머 표. 온보드 Tier 1 의 시간(명령 타임아웃 등)은 두지 않는다 (아키텍처 1.2).
+#: 상태 체류 타이머 표. 온보드 Tier 1 의 시간(명령 타임아웃 등)은 두지 않는다 (아키텍처 2절).
 #: 대상 상실 5초는 체류 시간이 아니라 마지막 검출 이후 시간이므로 `note_target()` 이 잰다.
 TIMERS: tuple[StateTimer, ...] = (
     StateTimer(

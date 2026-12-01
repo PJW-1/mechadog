@@ -57,6 +57,6 @@ python tools/fetch_models.py --samples
 실사 프레임은 검증 성능이 모자랄 때 학습에도 섞는다. ⚠️ **합성(시뮬) 데이터는 쓰지 않는다**(#160).
 
 ⚠️ **위 표는 처음 세운 원칙이다. 배포 모델 ppe-v5 의 실제 분할은 다르다.** 공개 데이터의 검증·시험은
-Roboflow·Mendeley 공개 분할로 재고(후보 선택용), XIAO 프레임은 채택 판정([PPE_ACCEPTANCE.md](../docs/PPE_ACCEPTANCE.md))에만
-쓴다. 출처·라이선스·분할·학습 설정·알려진 한계는 [PPE 데이터 카드](../docs/ppe-data-card.md) 에 있다.
+Roboflow·Mendeley 공개 분할로 재고(후보 선택용), XIAO 프레임은 채택 판정([PPE_ACCEPTANCE.md](../docs/evidence/PPE_ACCEPTANCE.md))에만
+쓴다. 출처·라이선스·분할·학습 설정·알려진 한계는 [PPE 데이터 카드](../docs/evidence/ppe-data-card.md) 에 있다.
 `person` 은 ①번 검출기가 담당하므로 **학습 대상에서 제외**한다 (ADR-12).

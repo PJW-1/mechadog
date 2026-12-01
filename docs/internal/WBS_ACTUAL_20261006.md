@@ -1,11 +1,11 @@
 # WBS 실제 방식 반영 근거 — 2026-10-06
 
-이 문서는 [WBS](WBS.md)의 10-06 개정 근거다. 출처: 2026-10-06 현장 로그 집계. 현장 코드와 데이터는 [PR #450](https://github.com/PJW-1/mechadog/pull/450)으로, 현재 상태·실측 문서는 [PR #451](https://github.com/PJW-1/mechadog/pull/451)(`docs/lidar/STATUS_20261006.md`·`docs/measurements/2026-10-06-field-patrol.md`)으로 dev 에 병합됐다.
+이 문서는 [WBS](WBS.md)의 10-06 개정 근거다. 출처: 2026-10-06 현장 로그 집계. 현장 코드와 데이터는 [PR #450](https://github.com/PJW-1/mechadog/pull/450)으로, 현재 상태·실측 문서는 [PR #451](https://github.com/PJW-1/mechadog/pull/451)(`docs/evidence/lidar/STATUS_20261006.md`·`docs/evidence/measurements/2026-10-06-field-patrol.md`)으로 dev 에 병합됐다.
 
 ## 근거 문서
 
-- [`STATUS_20261006.md`](../lidar/STATUS_20261006.md): 현재 상태 정본. §2 주 측위·주행·ROS2 역할, §3 현장 변경, §4 지도·완주, §5 잔여, §6 사전 합격 기준.
-- [`2026-10-06-field-patrol.md`](../measurements/2026-10-06-field-patrol.md): §2 완주 기록, §3 쓰러짐·PPE·비상정지 로그, §4 위험물 사진 평가, §5 목업 우회·미측정.
+- [`STATUS_20261006.md`](../evidence/lidar/STATUS_20261006.md): 현재 상태 정본. §2 주 측위·주행·ROS2 역할, §3 현장 변경, §4 지도·완주, §5 잔여, §6 사전 합격 기준.
+- [`2026-10-06-field-patrol.md`](../evidence/measurements/2026-10-06-field-patrol.md): §2 완주 기록, §3 쓰러짐·PPE·비상정지 로그, §4 위험물 사진 평가, §5 목업 우회·미측정.
 - `PR450_body.md`: 현장 코드·구역 정책·스피커·설정 이관·모델/장면 Release와 실기 미검증 범위.
 - `journal_20261006.md`: 16:16 규칙+같은 프레임 VLM 쓰러짐 확정, 16:47 첫 완주·IMU 대응, 17:33 MP3 청취, 19:03 경보 확인·PPE 촬영, 19:34 L3 대기·탐색·재확인·우회 구현, 20:23 위험물 사진 평가, 20:39 안내 트랙, 20:51 목업, 22:01 야간 이어가기.
 - `journal_20261005.md`: 22:13 사전 합격 기준 확정, 22:30 remap2 채택·동일 기록 평가의 한계, 23:21/23:42 개별 정지 시험.

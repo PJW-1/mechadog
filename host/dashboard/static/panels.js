@@ -10,7 +10,7 @@ import {ControlMinimap} from './control-minimap.js';
 const VOICE_ROLES={user:'현장 발화',robot:'로봇 응답',admin:'경고 방송',system:'시스템',robot_evt:'로봇 사건'};
 const TITLES={missions:'제어 · 장치',events:'사건 검토',history:'사건 이력',records:'운영 기록',zones:'구역 · 동선',devices:'장치 상태',voice:'음성 중계',settings:'운영 설정'};
 const STATE_NAMES={IDLE:'대기',PATROL:'순찰',OBSERVE:'관찰',MANUAL:'수동 제어',ESTOP:'긴급 정지',AUTH_WAIT:'인증 대기',TRACK:'대상 추적',FAILSAFE:'안전 정지'};
-// 순찰 판의 끝 (DATA_MODEL 5절 `result`). 진행 중이면 NULL 이다.
+// 순찰 판의 끝 (`host/common/history.py` `RUN_RESULTS`). 진행 중이면 NULL 이다.
 const RUN_RESULTS={stopped:'순찰 정지',manual:'수동 전환',failsafe:'안전 정지',shutdown:'런타임 종료',interrupted:'비정상 종료'};
 const HISTORY_FILTERS=()=>({event:'all',escalation:'all',robot:'all',zone:'all',reviewed:'all',since:'',until:'',mission:null});
 const STATUS={idle:'시작 전',running:'예시 진행 중',paused:'일시정지',ended:'종료'};
@@ -358,7 +358,7 @@ export class OperationalPanels {
   if(this.view==='history')this.renderHistoryList();
   this.onToast('서버에 검토를 저장했어요.');
  }
- // 실시간 사건 → 이력의 같은 사건. 블랙박스 사건의 이력 ID 는 `<기체>_<기록 폴더>` 다(DATA_MODEL 3.4).
+ // 실시간 사건 → 이력의 같은 사건. 블랙박스 사건의 이력 ID 는 `<기체>_<기록 폴더>` 다(`host/common/history.py` `incident_from_meta`).
  // 사진 없는 사건은 ID 를 알 수 없어 같은 종류로 좁혀 연다.
  openHistoryFor(event){
   this.historyFilters=HISTORY_FILTERS();this.historyQuery='';

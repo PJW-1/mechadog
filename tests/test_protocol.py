@@ -165,7 +165,7 @@ def test_broken_packet_is_discarded_without_refreshing_link(raw: str | bytes) ->
 
 
 def test_unknown_type_is_discarded_with_warning() -> None:
-    """이 규칙이 타입 추가를 하위 호환으로 만든다 (PROTOCOL.md 4절)."""
+    """이 규칙이 타입 추가를 하위 호환으로 만든다 (PROTOCOL.md 9절)."""
     result = p.CommandDecoder().decode('{"seq":1,"ts":1,"type":"FUTURE_CMD","foo":1}')
     assert result.verdict is p.Verdict.DISCARD_WARN
     assert result.warns
@@ -307,7 +307,7 @@ def test_telemetry_accepts_a_freshly_charged_pack() -> None:
 
 
 def test_telemetry_seq_is_tracked_per_device() -> None:
-    """한 카운터로 묶으면 개체끼리 서로의 패킷을 폐기한다 (CONTRIBUTING 1절)."""
+    """한 카운터로 묶으면 개체끼리 서로의 패킷을 폐기한다 (PROTOCOL.md 2절 `device_id` 와 `boot_id`)."""
     decoder = p.TelemetryDecoder()
     encoders = {
         "mechdog-a": p.TelemetryEncoder(
@@ -554,7 +554,7 @@ def test_state_is_backward_compatible_with_older_firmware(
 ) -> None:
     """**STATE 를 모르는 펌웨어가 무시해도 아무것도 깨지지 않아야 한다.**
 
-    additive 변경의 근거가 이것이다 (PROTOCOL.md 4절). 규칙 ④가 미지 타입을
+    additive 변경의 근거가 이것이다 (PROTOCOL.md 9절). 규칙 ④가 미지 타입을
     폐기 + WARN 으로 처리하므로, 호스트가 먼저 보내기 시작해도 기존 동작에
     영향이 없고 펌웨어는 나중에 핸들러를 추가하면 된다.
 
@@ -727,7 +727,7 @@ def test_telemetry_encoder_rejects_reserved_fields(reserved: str) -> None:
 
 
 def test_telemetry_encoder_still_accepts_additive_extras() -> None:
-    """예약 필드가 아닌 추가 필드는 자유롭게 실을 수 있어야 한다 (PROTOCOL.md 4절)."""
+    """예약 필드가 아닌 추가 필드는 자유롭게 실을 수 있어야 한다 (PROTOCOL.md 9절)."""
     encoder = p.TelemetryEncoder("mechdog-ref", "boot-ref-001", clock=FakeClock())
     msg = encoder.build(**_telemetry_kwargs(), events={"timeout_stops": 3})
     assert msg["events"] == {"timeout_stops": 3}

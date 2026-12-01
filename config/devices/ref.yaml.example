@@ -16,7 +16,7 @@ owner_id: unassigned    # 실제 담당자 계정/식별자. A/B/C 작업 성격
 #   phase2_reference : LiDAR 장착 개체. Phase 2 측위·매핑 검수
 #   LiDAR 장착기(mechdog-02)가 phase2_reference 이며 시연 기체다.
 #   한 개체가 둘을 겸할 수 없다 — Phase 1 표준 구성을 유지해야 NFR 출처가 흔들리지 않는다.
-#   상세: CONTRIBUTING.md 1절
+#   상세: CONTRIBUTING.md 2절
 reference_role: phase1   # phase1 | phase2 | none
 
 # ⚠️ **검출이 전부 0건이면 DirectML 을 의심한다 — 에러가 나지 않는다.**

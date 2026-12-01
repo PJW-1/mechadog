@@ -328,7 +328,7 @@ def validate_base_config(config: dict[str, Any]) -> None:
             " — 상한이 없으면 대상이 사라져도 낡은 각도로 계속 돈다"
         )
 
-    # 고개를 드는 자세각은 음수다 (양수 pitch 는 앞이 내려간다 · PROTOCOL 2절). 양수면
+    # 고개를 드는 자세각은 음수다 (양수 pitch 는 앞이 내려간다 · PROTOCOL 3절). 양수면
     # 경계 자세가 바닥을 보고 사람 머리가 더 잘린다(FR-9.2.2).
     for section, name in (
         ("fsm", "alert_pitch_deg"),

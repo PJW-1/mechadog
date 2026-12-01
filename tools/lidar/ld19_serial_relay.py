@@ -9,7 +9,7 @@ PC 에 직결해 쓴다.
 
 파서·스캔 조립 로직은 `firmware/lidar_relay/src/ld19.cpp` 의 이식이다 —
 같은 입력에 같은 결과를 내야 한다. 전선 형식은 `encode_scan` 을 쓰므로
-규약(`docs/PROTOCOL_LIDAR.md`)과의 정합은 그쪽이 보장한다.
+규약(`docs/PROTOCOL.md` 8절)과의 정합은 그쪽이 보장한다.
 
 ⚠️ 이 도구는 디버깅·대기용이다. 최종 배치는 ESP32 중계 노드다 — 이걸
    돌리는 동안은 라이다가 PC 에 묶여 이동 실측이 불가하다.

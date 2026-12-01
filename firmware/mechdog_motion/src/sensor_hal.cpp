@@ -95,7 +95,7 @@ constexpr uint8_t kBatterySamples = 9;  // Odd count: the median is a real sampl
 constexpr uint8_t kImuAddress = 0x6A;
 constexpr uint8_t kSonarAddress = 0x77;
 
-// 눈 LED 는 초음파 모듈 안에 있다 (아키텍처 3.1 · OI-12 닫힘). 레지스터 배치는
+// 눈 LED 는 초음파 모듈 안에 있다 (아키텍처 5.3 · OI-12 닫힘). 레지스터 배치는
 // 2026-09-18 실기에서 확정했다 — 벤더 자료가 없어 `diagnostics/led_probe` 로 직접
 // 찾았고, 다섯 색이 지시대로 나오는 것을 눈으로 확인했다.
 constexpr uint8_t kLedModeRegister = 0x02;

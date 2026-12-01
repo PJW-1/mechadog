@@ -115,7 +115,7 @@ def test_corrupt_existing_row_counts_as_failed_instead_of_crashing(blackbox, tmp
 
 def test_a_navigation_label_is_not_imported_as_a_zone(tmp_path, capsys):
     """⚠️ 항법 사건의 판정 `zone` 은 `전체`·`GOAL`·`지점 3` 일 수 있다 — 설정 구역이 아니면
-    `zone_id` 로 가져오지 않는다. 그대로 넣으면 `zones` 표에 자리표 구역이 생긴다 (DATA_MODEL 3.4).
+    `zone_id` 로 가져오지 않는다. 그대로 넣으면 `zones` 표에 자리표 구역이 생긴다 (`host/common/history.py` `incident_from_meta`).
     """
     root = tmp_path / "blackbox"
     root.mkdir()

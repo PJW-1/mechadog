@@ -28,7 +28,7 @@ class Phase(StrEnum):
     HALTED = "HALTED"  # 안전 래치 (사람이 풀어야 한다)
 
 
-#: 내부 단계 → FSM 상태 13종 (PROTOCOL.md 2절 `STATE`). 13종 밖의 이름은 로봇이 폐기한다.
+#: 내부 단계 → FSM 상태 13종 (PROTOCOL.md 5절). 13종 밖의 이름은 로봇이 폐기한다.
 #: `AVOID` 는 내려보내지 않는다 — 반향되면 해제를 알 수 없다 (ADR-22).
 FSM_STATE_FOR: Mapping[Phase, str] = {
     Phase.IDLE: "IDLE",

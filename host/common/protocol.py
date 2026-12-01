@@ -9,7 +9,7 @@ C++ 구현이다. 둘이 어긋나면 같은 골든 픽스처를 보는 CI 가 �
 
 설계 결정 세 가지 — 나머지는 전부 여기서 따라 나온다.
 
-1. **판정과 실행을 분리한다** (ENGINEERING_GUIDE 2.1).
+1. **판정과 실행을 분리한다** (CONTRIBUTING 5절).
    디코더는 로그를 남기지도, 소켓을 만지지도 않는다. `DecodeResult` 를 돌려줄
    뿐이고 WARN 을 남길지는 호출자가 정한다. 그래야 하드웨어 없이 pytest 로 닫힌다.
 
@@ -20,7 +20,7 @@ C++ 구현이다. 둘이 어긋나면 같은 골든 픽스처를 보는 CI 가 �
    «지나간 순번» 이라, 옛 패킷이 뒤늦게 받아들여지지 않는다.
 
 여기 있는 숫자는 튜닝 파라미터가 아니라 **규약 상수**다 (HW_MechDog API 허용 범위 ·
-ADR-1). 바꾸려면 파괴적 변경 절차를 따른다 (PROTOCOL.md 4절).
+ADR-1). 바꾸려면 파괴적 변경 절차를 따른다 (PROTOCOL.md 9절).
 """
 
 import json
@@ -32,11 +32,11 @@ from enum import StrEnum
 from typing import Any, TypeGuard
 
 # ══════════════════════════════════════════════════════════════
-#  1. 규약 상수 — PROTOCOL.md 2절 · 5절
+#  1. 규약 상수 — PROTOCOL.md 3절 · 5절 · 7절
 # ══════════════════════════════════════════════════════════════
 
 #: 제어 명령 11종. 여기 없는 타입은 폐기 + WARN 이며, 그 덕분에 타입 추가는
-#: 항상 하위 호환이다 (PROTOCOL.md 4절). `STATE` 가 그 첫 사례다.
+#: 항상 하위 호환이다 (PROTOCOL.md 9절). `STATE` 가 그 첫 사례다.
 COMMAND_TYPES: frozenset[str] = frozenset(
     {
         "MOVE",
@@ -258,7 +258,7 @@ def clamp(value: float, low: float, high: float) -> float:
 
 
 def apply_clamps(msg: dict[str, Any]) -> tuple[dict[str, Any], tuple[str, ...]]:
-    """범위를 벗어난 필드를 잘라 새 dict 로 돌려준다 (규칙 ② · PROTOCOL.md 3절)."""
+    """범위를 벗어난 필드를 잘라 새 dict 로 돌려준다 (규칙 ② · PROTOCOL.md 6절)."""
     out = dict(msg)
     clamped: list[str] = []
     for name, (low, high) in CLAMP_RANGES.items():
@@ -321,7 +321,7 @@ class _SeqGate:
 class CommandEncoder:
     """제어 명령 직렬화. `seq` 는 단조 증가하고 `ts` 는 주입된 시계에서 온다.
 
-    송신은 10Hz 고정이며 변화가 없어도 보낸다 — 그것이 하트비트다 (PROTOCOL.md 1절).
+    송신은 10Hz 고정이며 변화가 없어도 보낸다 — 그것이 하트비트다 (PROTOCOL.md 2절).
     """
 
     def __init__(self, clock: Callable[[], int] = system_clock_ms, start_seq: int = 1) -> None:
@@ -398,7 +398,7 @@ class CommandEncoder:
 
     def state(self, state: str) -> str:
         """호스트의 FSM 상태를 로봇에게 알려준다. 로봇은 되돌려줄 뿐 판단에 쓰지 않으며,
-        Tier 1 온보드 안전 판정이 이 값보다 우선한다 (아키텍처 1.2)."""
+        Tier 1 온보드 안전 판정이 이 값보다 우선한다 (아키텍처 2절)."""
         return self.encode("STATE", state=state)
 
     def service(self, mode: str) -> str:
@@ -414,7 +414,7 @@ class CommandEncoder:
 class CommandDecoder:
     """제어 명령 수신 검증 — 가상 MechDog 가 쓰는 펌웨어 참조 구현.
 
-    C++ 파서와 규칙·순서가 같아야 한다. 순서는 PROTOCOL.md 3절 ①~④ 를 실행 가능하게 편 것이다.
+    C++ 파서와 규칙·순서가 같아야 한다. 순서는 PROTOCOL.md 6절 ①~④ 를 실행 가능하게 편 것이다.
     """
 
     def __init__(self) -> None:
@@ -579,7 +579,7 @@ class TelemetryEncoder:
 
 
 class TelemetryDecoder:
-    """텔레메트리 수신 검증 (PROTOCOL.md 5절). 규칙은 제어 명령 쪽과 대칭이다."""
+    """텔레메트리 수신 검증 (PROTOCOL.md 7절). 규칙은 제어 명령 쪽과 대칭이다."""
 
     def __init__(self) -> None:
         self._gate = _SeqGate()

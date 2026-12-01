@@ -3,7 +3,7 @@
 작성일 2026-09-18 · 상태 미구현
 
 ⚠️ *(2026-09-28 현황)* PPE 후보 모델 v23b 가 XIAO 실측에서 기각됐다. 다음 모델은
-`person_down` 을 빼고 4클래스로 다시 학습한다 — 상세는 `docs/PPE_ACCEPTANCE.md`.
+`person_down` 을 빼고 4클래스로 다시 학습한다 — 상세는 `docs/evidence/PPE_ACCEPTANCE.md`.
 
 이 문서는 정본이 아니다. 여러 문서에 흩어져 있는 FR-9 관련 내용을 개발 순서대로 한 번에 읽을 수 있게 묶은 것이며, 내용이 어긋나면 아래 원본 문서를 따른다.
 
@@ -44,7 +44,7 @@ XIAO는 PPE를 판정하지 않는다. 비전 노드가 하는 일은 OV3660 영
 
 - 센서는 OV3660, PSRAM 8MB, VGA MJPEG 송출 전용이다.
 - 장착 높이 15cm, 하향 틸트 약 7도.
-- 수평 화각 약 74도, 수직 화각 약 59도, f는 약 424px이다([실측 기록](../measurements/2026-09-13-camera-fov.md)).
+- 수평 화각 약 74도, 수직 화각 약 59도, f는 약 424px이다([실측 기록](../evidence/measurements/2026-09-13-camera-fov.md)).
 
 ### 모션 노드 — MechDog
 

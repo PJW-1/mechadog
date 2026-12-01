@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════════════════
 //  WBS 4.1.3 · C++ 명령 파서 — Host PC → MechDog 제어 명령 수신 검증
 //
-//  정본 : docs/PROTOCOL.md 2절(명령 11종) · 3절(검증 규칙 ①~⑤)
+//  정본 : docs/PROTOCOL.md 3절(명령 11종) · 6절(검증 규칙 ①~⑤)
 //  참조 : host/common/protocol.py `CommandDecoder` — 규칙과 그 순서가 같아야 한다
 //  검증 : tests/fixtures/protocol_samples.jsonl  (전부 ACCEPT)
 //         tests/fixtures/protocol_invalid.jsonl  (`_expect` 대로 판정)
@@ -9,7 +9,7 @@
 //  ── HAL 비의존 ──────────────────────────────────────────────
 //  이 파일과 command_parser.cpp 는 Arduino.h 를 포함하지 않는다.
 //  하드웨어 없이 호스트 컴파일로 단위시험이 가능해야 하기 때문이다
-//  (CONTRIBUTING 7절 HAL 분리 원칙 · WBS 4.1.3 DoD).
+//  (CONTRIBUTING 5절 HAL 분리 원칙 · WBS 4.1.3 DoD).
 //
 //  ── 왜 JSON 라이브러리를 쓰지 않는가 ────────────────────────
 //  ① third_party/ 가 비어 있다. 외부 라이브러리 도입은 WBS 5.1.2 의
@@ -22,7 +22,7 @@
 //
 //  ⚠️ UDP 로는 무엇이든 들어온다. 이 파서는 **어떤 바이트열을 받아도
 //     크래시하지 않아야 한다.** 수신 루프가 죽으면 관제가 멈추므로
-//     폐기보다 나쁘다 (PROTOCOL.md 3절 ⑤ 주석).
+//     폐기보다 나쁘다 (PROTOCOL.md 6절 ⑤ 주석).
 // ══════════════════════════════════════════════════════════════
 
 #ifndef MECHADOG_COMMAND_PARSER_H
@@ -35,14 +35,14 @@ namespace mechadog {
 
 // ── 판정 결과 ────────────────────────────────────────────────
 // DiscardWarn 은 "상대가 새 타입·새 상태를 쓰기 시작했다" 는 신호 채널이다.
-// 기형 데이터(Discard)를 여기 섞으면 그 신호가 묻힌다 (PROTOCOL.md 3절).
+// 기형 데이터(Discard)를 여기 섞으면 그 신호가 묻힌다 (PROTOCOL.md 6절).
 enum class Verdict : uint8_t {
   Accept = 0,
   Discard,
   DiscardWarn,
 };
 
-// ── 제어 명령 11종 (PROTOCOL.md 2절) ─────────────────────────
+// ── 제어 명령 11종 (PROTOCOL.md 3절) ─────────────────────────
 enum class CmdType : uint8_t {
   Unknown = 0,
   Move,
@@ -91,7 +91,7 @@ enum class FsmState : uint8_t {
   ZoneInspect,
 };
 
-// ── 클램핑 대상 (PROTOCOL.md 3절 ②) ──────────────────────────
+// ── 클램핑 대상 (PROTOCOL.md 6절 ②) ──────────────────────────
 // 범위를 벗어나도 폐기하지 않는다. 명령이 조용히 사라지는 것보다 잘린 명령이 낫다.
 // 어떤 필드가 잘렸는지는 로그로 남겨야 하므로 비트로 기록한다.
 enum ClampFlag : uint8_t {
@@ -102,7 +102,7 @@ enum ClampFlag : uint8_t {
 };
 
 // ── 규약 상수 ────────────────────────────────────────────────
-// 매직 넘버 금지 (CONTRIBUTING 7절 ①). 값의 정본은 host/common/protocol.py
+// 매직 넘버 금지 (CONTRIBUTING 3절 파라미터화). 값의 정본은 host/common/protocol.py
 // `CLAMP_RANGES` 이며 여기서 이름을 붙여 둔다. 실기 튜닝 대상이 되면
 // NFR-3① 에 따라 config.h + NVS 로 옮긴다.
 namespace limits {
@@ -165,7 +165,7 @@ struct DecodeResult {
 // seq 게이트 상태를 들고 있으므로 수신 소켓 하나당 하나를 둔다.
 //
 // ⚠️ 송신자가 여럿이면 인스턴스도 여럿이어야 한다. 2대를 한 카운터로 묶으면
-//    개체끼리 서로의 패킷을 폐기한다 (CONTRIBUTING 1절, protocol.py `_SeqGate` 주석).
+//    개체끼리 서로의 패킷을 폐기한다 (PROTOCOL.md 2절 `device_id` 와 `boot_id`, protocol.py `_SeqGate` 주석).
 //    온보드는 호스트 하나만 상대하므로 인스턴스 하나로 충분하다.
 class CommandParser {
  public:

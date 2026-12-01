@@ -47,7 +47,7 @@ def parse_stop_lines(text: str) -> list[tuple[float, int]]:
     """UART 로그에서 온보드 정지 기록을 뽑는다. (거리cm, 표본나이ms).
 
     소켓·시리얼과 떼어 둔 이유는 판정이 여기 있기 때문이다 — 나이가 곧
-    «감지에서 정지까지» 의 온보드 상한이다 (CONTRIBUTING 5.2 HAL 분리).
+    «감지에서 정지까지» 의 온보드 상한이다 (CONTRIBUTING 5절 HAL 분리).
     """
     return [(float(d), int(age)) for d, age in _STOP_LINE.findall(text)]
 

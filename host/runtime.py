@@ -326,7 +326,7 @@ class Runtime:
         self._cmd_timeout_ms = int(config["safety"]["cmd_timeout_ms"])
         self._stats = Stats()
         # 로깅 컨텍스트와 샘플링. **매 수신마다 한 줄씩 찍으면 10Hz × 운용시간이 되고
-        # 정작 중요한 전이가 묻힌다** (ENGINEERING_GUIDE 1.3).
+        # 정작 중요한 전이가 묻힌다** (CONTRIBUTING 4절).
         self._log = context if context is not None else LogContext(device_id=self._device_id)
         self._log.observe(state=self._behavior.state)
         self._edge = EdgeTrigger()
@@ -688,7 +688,7 @@ class Runtime:
 
     @property
     def escalation(self) -> Escalation:
-        """대응 단계. **대시보드와 확인 경로가 보는 정본이다** (아키텍처 3.1)."""
+        """대응 단계. **대시보드와 확인 경로가 보는 정본이다** (아키텍처 5.3)."""
         return self._escalation
 
     @property
@@ -1096,7 +1096,7 @@ class Runtime:
         self._incidents.record_scene("person_found", result)
 
     def _log_transition(self, previous: str, now_ms: int) -> None:
-        """**최우선 로깅 지점** — 전 전이 + 트리거 (ENGINEERING_GUIDE 1.4).
+        """**최우선 로깅 지점** — 전 전이 + 트리거 (CONTRIBUTING 4절).
 
         페일세이프 진입은 기능 상실이므로 `ERROR` 다 (레벨 정책 1.2). 상태 이름을
         여기 박지 않고 `ERROR_ON_ENTER` 표를 본다.
@@ -1320,7 +1320,7 @@ class Runtime:
 
         **여기서 `RESET_CONFIRMED` 를 바로 넣지 않는다.** 패킷 수락과 실제 안전
         해제는 다르므로, 로봇이 `safety_latched=false` 를 보고할 때까지 기다린다
-        (PROTOCOL 2절). 먼저 넣으면 로봇은 잠긴 채 호스트만 풀린다.
+        (PROTOCOL 4절). 먼저 넣으면 로봇은 잠긴 채 호스트만 풀린다.
 
         **틱을 기다려 보낸다.** 틱을 앞지르는 것은 `ESTOP` 하나뿐이다 — 해제는
         급하지 않고, 급하게 만들 이유도 없다 (DR-16).
@@ -1331,7 +1331,7 @@ class Runtime:
         LOG.info("reset_requested", waiting_for="safety_latched=false")
 
     def confirm_alarm(self, now_ms: int) -> bool:
-        """사람이 **경보(L3)를 확인했다** — 유일한 L3 해제 경로다 (아키텍처 3.1).
+        """사람이 **경보(L3)를 확인했다** — 유일한 L3 해제 경로다 (아키텍처 5.3).
 
         `request_reset()` 과 나눠 둔 이유가 있다. 저쪽은 *물리 상태*(넘어졌나·배터리·
         링크)를 확인하고 로봇의 래치가 풀릴 때까지 기다리는 일이고, 이쪽은 *상황

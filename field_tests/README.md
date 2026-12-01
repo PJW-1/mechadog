@@ -10,11 +10,11 @@
 
 - `field_tests/results/<세션>/` (여기) — 시험 한 번의 원자료 그대로다. 로그·콘솔 출력·JSON·이미지를
   가공하지 않고 남긴다.
-- [docs/measurements/](../docs/measurements/) — 위 원자료를 사람이 읽게 정리한 글이다. 해석·절차·
+- [docs/evidence/measurements/](../docs/evidence/measurements/) — 위 원자료를 사람이 읽게 정리한 글이다. 해석·절차·
   정정 경위가 들어간다.
-- [docs/field_measure_catalog.json](../docs/field_measure_catalog.json) — 기계가 읽는 실측 카탈로그다.
+- [docs/evidence/field_measure_catalog.json](../docs/evidence/field_measure_catalog.json) — 기계가 읽는 실측 카탈로그다.
   `tools/field/field_plan.py`(측정 GUI/체크리스트 내보내기)가 이 파일을 읽어 항목별 절차·판정 기준·기존
-  근거 URL을 보여준다. 카탈로그는 사람이 직접 채우며, 이 폴더나 `docs/measurements/`를 자동으로
+  근거 URL을 보여준다. 카탈로그는 사람이 직접 채우며, 이 폴더나 `docs/evidence/measurements/`를 자동으로
   긁어 만들지 않는다.
 
 `results/` 바로 아래의 루트 파일 둘도 원자료다.
@@ -34,7 +34,7 @@
 
 ## 전체 목록
 
-2026-09 의 PPE 폴더(이름에 `ppe`가 들어가거나 `3.7.x`)는 배포 모델 ppe-v5 이전 후보의 기록이라 결과를 적지 않는다. 판정은 [docs/PPE_ACCEPTANCE.md](../docs/PPE_ACCEPTANCE.md) 에 있다.
+2026-09 의 PPE 폴더(이름에 `ppe`가 들어가거나 `3.7.x`)는 배포 모델 ppe-v5 이전 후보의 기록이라 결과를 적지 않는다. 판정은 [docs/evidence/PPE_ACCEPTANCE.md](../docs/evidence/PPE_ACCEPTANCE.md) 에 있다.
 
 | 폴더 | 날짜 | 주제 | 결과 |
 | :--- | :--- | :--- | :--- |
@@ -78,8 +78,8 @@
 | [20260923_xiao-mic](results/20260923_xiao-mic/summary.md) | 2026-09-23 | XIAO 마이크 인식 품질·영상 동시 전송 | 통과 |
 | [20260924_4.7.20-mp3-driver](results/20260924_4.7.20-mp3-driver/summary.md) | 2026-09-24 | 로봇 MP3 모듈 드라이버 | 통과 |
 | [20260924_4.7.21-tf-card](results/20260924_4.7.21-tf-card/summary.md) | 2026-09-24 | TF 카드 문장·로봇 스피커 재생 | 통과 |
-| [20260928_4.8.0-vlm-bench](results/20260928_4.8.0-vlm-bench/summary.md) | 2026-09-28 | VLM 판독 카메라 벤치 | 기록만 · `person_down`·YOLOX 결과는 폐기(2026-10-06 · 재실측은 [docs/measurements/2026-10-06-fallen-remeasure.md](../docs/measurements/2026-10-06-fallen-remeasure.md)) |
-| [20261006_ppe-xiao](results/20261006_ppe-xiao/summary.md) | 2026-10-06 | PPE ppe-v5 XIAO 검수(직립 4구간) | 통과(C1~C3 · [PPE_ACCEPTANCE.md](../docs/PPE_ACCEPTANCE.md)) |
+| [20260928_4.8.0-vlm-bench](results/20260928_4.8.0-vlm-bench/summary.md) | 2026-09-28 | VLM 판독 카메라 벤치 | 기록만 · `person_down`·YOLOX 결과는 폐기(2026-10-06 · 재실측은 [docs/evidence/measurements/2026-10-06-fallen-remeasure.md](../docs/evidence/measurements/2026-10-06-fallen-remeasure.md)) |
+| [20261006_ppe-xiao](results/20261006_ppe-xiao/summary.md) | 2026-10-06 | PPE ppe-v5 XIAO 검수(직립 4구간) | 통과(C1~C3 · [PPE_ACCEPTANCE.md](../docs/evidence/PPE_ACCEPTANCE.md)) |
 | [20261006_ppe-xiao-rear](results/20261006_ppe-xiao-rear/summary.md) | 2026-10-06~07 | PPE ppe-v5 후면 재측정 | 기록만 · 후면 맨머리 오판 재현 안 됨([analysis.md](results/20261006_ppe-xiao-rear/analysis.md)) |
 | [20261006_precision](results/20261006_precision/summary.md) | 2026-10-06 | ONNX 정밀도 비교(FP16·INT8) | FP32 유지 · INT8 기각 |
 | [20261006_session-replay](results/20261006_session-replay/summary.md) | 2026-10-06 | 기록 세션 재생 | 합성 세션 일치, 실기 세션은 재생 입력 없음 |

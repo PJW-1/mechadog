@@ -15,7 +15,7 @@
 IMU yaw 는 직전 스캔 이후의 변화량(`yaw_delta`)으로만 쓴다 — 지도 좌표계와 IMU 의 0 사이에는
 임의의 옵셋이 있어 절대값을 탐색 중심으로 쓰면 자세가 회전된 채 잡힌다.
 
-소켓도 시각도 만지지 않는다 (ENGINEERING_GUIDE 2.1).
+소켓도 시각도 만지지 않는다 (CONTRIBUTING 5절).
 """
 
 from __future__ import annotations

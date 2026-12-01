@@ -130,7 +130,7 @@ jobs:
             | xargs -0 -r clang-format --dry-run --Werror
 
       # ⚠️ --error-exitcode=1 : 문제 발견 시 반드시 실패한다.
-      #    (구 워크플로우는 0으로 두어 어떤 문제도 잡히지 않았다 — 아키텍처 4.1)
+      #    (구 워크플로우는 0으로 두어 어떤 문제도 잡히지 않았다 — CONTRIBUTING 6절)
       - name: Static analysis (cppcheck)
         if: steps.detect.outputs.count != '0'
         run: |
@@ -144,7 +144,7 @@ jobs:
 
       # ── WBS 4.1.3 · C++ 파서 골든 픽스처 대조 ────────────────
       #
-      #  CONTRIBUTING 5.2 가 요구하는 "C++ 파서를 호스트 컴파일로 픽스처와 대조"
+      #  CONTRIBUTING 5절이 요구하는 "C++ 파서를 호스트 컴파일로 픽스처와 대조"
       #  가 여기서 실제로 돈다. Python 쪽(test_protocol_fixtures.py)과 **같은
       #  파일**을 읽으므로, 스키마를 한쪽만 바꾸면 둘 중 하나가 반드시 깨진다.
       #

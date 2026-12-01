@@ -6,7 +6,7 @@
 #
 # ⚠️ **이 기체는 `mechdog-01` 과 같은 모델이지만 다른 물체다.** 두 기체의 값을
 # 서로 복사하지 않는다 — 서보 오프셋 비대칭이 개체마다 다르고, 그 차이가 곧
-# 속도·선회율·직진 편향의 차이로 나온다(CONTRIBUTING 6절). 실제로 **직진
+# 속도·선회율·직진 편향의 차이로 나온다(CONTRIBUTING 2절). 실제로 **직진
 # 편향의 방향부터 반대다** — `mechdog-01` 은 좌, 이 기체는 우다(아래 참조).
 # 복사했으면 보정이 편향을 두 배로 키웠을 자리다.
 
@@ -17,7 +17,7 @@ owner_id: unassigned # prod 프로파일로 올릴 때 실제 담당자로 채�
 # 같은 값이 찍혀 있다. 보드(ESP32)를 바꾸면 이 값도 바뀐다.
 telemetry_device_id: mechdog-3c8a1f1d80cc
 
-# LiDAR(1대뿐)를 이 기체에 단다 — Phase 2 기준기이자 시연 기체다 (2026-09-29 · CONTRIBUTING 1절).
+# LiDAR(1대뿐)를 이 기체에 단다 — Phase 2 기준기이자 시연 기체다 (2026-09-29 · CONTRIBUTING 2절).
 reference_role: phase2
 
 network:

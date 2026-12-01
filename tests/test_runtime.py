@@ -1,7 +1,7 @@
 """호스트 운용 런타임 검증 (WBS 4.3.7).
 
 **가짜 소켓으로 실시간 없이 검증한다.** `recvfrom` 안에서만 시각이 흐르게 만들면
-실제 루프와 같은 순서가 되고, 60초 운용도 즉시 시험된다 (ENGINEERING_GUIDE 2.3).
+실제 루프와 같은 순서가 되고, 60초 운용도 즉시 시험된다 (CONTRIBUTING 5절).
 """
 
 from __future__ import annotations
@@ -1012,7 +1012,7 @@ def test_confirm_alarm_is_the_way_back(config: dict, clock: FakeClock) -> None:
 
 
 def test_onboard_failsafe_raises_f_and_reset_returns(config: dict, clock: FakeClock) -> None:
-    """F 해제는 **로봇이 래치를 풀었다고 보고할 때** 일어난다 (PROTOCOL 2절)."""
+    """F 해제는 **로봇이 래치를 풀었다고 보고할 때** 일어난다 (PROTOCOL 4절)."""
     runtime = Runtime(config, device_id=DEVICE, clock=clock)
     enc = TelemetryEncoder(device_id=DEVICE, boot_id="boot-1")
     runtime.start_patrol(clock.ms)
@@ -1154,11 +1154,11 @@ def test_estop_event_is_not_forged_by_the_runtime(config: dict, clock: FakeClock
     r.start_patrol(clock.ms)
     low = telemetry(enc, batt_v=6.4, flags={"lowbatt": True, "tipped": False, "link_ok": True})
     r.ingest(low, clock.ms)
-    assert r.behavior.state == "PATROL", "전압 판정은 온보드 몫이다 (아키텍처 1.2)"
+    assert r.behavior.state == "PATROL", "전압 판정은 온보드 몫이다 (아키텍처 2절)"
     assert r.behavior.fsm.can(Event.ESTOP), "사람이 누르면 받을 준비는 되어 있다"
 
 
-# ── ⚠️ 세션 개시 (PROTOCOL 4절) ───────────────────────────────
+# ── ⚠️ 세션 개시 (PROTOCOL 2절) ───────────────────────────────
 def test_first_datagram_is_stop_seq_one(config: dict, clock: FakeClock) -> None:
     """**호스트 재시작 뒤 로봇이 우리를 다시 듣게 만드는 유일한 신호다.**
 
@@ -1238,7 +1238,7 @@ def test_healthy_uptake_is_silent(config, clock, caplog) -> None:
 
 # ── 리셋 핸드셰이크 ──────────────────────────────────────────
 def test_reset_waits_for_the_robot_latch_report(config: dict, clock: FakeClock) -> None:
-    """**패킷 수락과 실제 안전 해제는 다르다** (PROTOCOL 2절)."""
+    """**패킷 수락과 실제 안전 해제는 다르다** (PROTOCOL 4절)."""
     r = Runtime(config, device_id=DEVICE, clock=clock)
     enc = TelemetryEncoder(device_id=DEVICE, boot_id="boot-1")
     latched = {"lowbatt": False, "tipped": True, "link_ok": True}
@@ -3579,7 +3579,7 @@ def test_a_fall_still_lying_when_patrol_resumes_is_raised_again(
 def test_factory_fall_raises_l3_without_moving_the_state(
     config: dict, clock: FakeClock, tmp_path: Path
 ) -> None:
-    """공장 모드의 확정된 쓰러짐은 **경보**다 (FR-9 · 아키텍처 3.1) — 기록만 하면 아무도 모른다.
+    """공장 모드의 확정된 쓰러짐은 **경보**다 (FR-9 · 아키텍처 5.3) — 기록만 하면 아무도 모른다.
 
     확정은 의심 뒤에 건 판독의 «예» 두 번이다 (S4). `_fell` 이 매 프레임 후보를 싣는다.
     """
