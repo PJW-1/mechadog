@@ -69,6 +69,7 @@ export function describeEvidence(name,payload){
  // VLM 이 판독한 쓰러짐(source:'vlm')에는 규칙 값이 없다 — 빈 행을 그리지 않는다.
  if(name==='person_fallen'||name==='fall_review_required'){
   for(const [label,key,unit] of [['가로/세로 비','aspect',''],['정지 시간','still_ms',' ms'],['확정 기준','confirm_ms',' ms'],['VLM 지연','latency_ms',' ms']])if(j[key]!=null)rows.push([label,shown(j[key])+unit]);
+  if(j.reason==='repeated_vlm_yes')rows.push(['판정 경로','VLM 반복 판독 (규칙 확정 없음)'],['VLM «예» 횟수',shown(j.vlm_yes)],['의심 시간',shown(j.suspect_ms)+' ms']);
   if('rule_yes' in j)rows.push(['규칙',shown(j.rule_yes)],['VLM',j.vlm==null?'판정 불가':shown(j.vlm)],['교차검증',shown(j.status)],['사유',shown(j.reason)],['시험 모드',shown(j.test_mode)],['v12 참고',shown(j.reference_reason)]);
   for(const d of j.person_down_reference??[])rows.push(['v12 person_down (참고)',shown(d.score)]);
  }

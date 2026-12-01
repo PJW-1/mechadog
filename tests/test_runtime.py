@@ -4022,7 +4022,7 @@ def test_repeated_vlm_yes_without_the_rule_is_recorded_for_review(
     assert len(reviews) == 1
     judgement = reviews[0]["judgement"]
     assert judgement["vlm_yes"] == need
-    assert judgement["rule_yes"] is False
+    assert "rule_yes" not in judgement
     assert judgement["reason"] == "repeated_vlm_yes"
     assert "person_fallen" not in [kind for kind, _ in recorded]
 

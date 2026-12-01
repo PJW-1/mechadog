@@ -56,6 +56,9 @@ class FallMonitor:
         self._yes = 0
         #: 의심 중 마지막 «예» 판독의 프레임 — 제한 시간의 «확인 필요» 기록에 싣는다.
         self._yes_frame: Any = None
+        #: 이번 의심에서 규칙 확정 프레임이 섰나. 섰으면 교차검증이 판정을 맡고(ADR-47 결정 6),
+        #: 제한 시간의 반복 판독 기록(결정 7)은 남기지 않는다 — 한 의심에 «확인 필요» 가 둘 생긴다.
+        self._rule_stood = False
         #: 마지막으로 센 «예» — 판독으로 의심에 들었으면 그 판독 — 를 건 시각. 다음 «예» 는
         #: 이것과 `fsm.fall_confirm_gap_ms` 이상 떨어진 프레임이어야 센다.
         self._yes_asked: int | None = None
@@ -113,6 +116,7 @@ class FallMonitor:
         self._since = now_ms
         self._yes = 0
         self._yes_frame = None
+        self._rule_stood = False
         self._yes_asked = yes_asked
         self._confirmed = False
         # 5초 상실은 의심에 든 때부터 센다 — 판독으로만 든 의심에는 검출 시각이 없다.
@@ -158,9 +162,11 @@ class FallMonitor:
         frame = self._yes_frame
         if self._since is None or frame is None or self._yes < self._review_yes:
             return
+        if self._rule_stood or self._cross_pending is not None:
+            return  # 규칙 확정 프레임의 교차검증이 이 의심을 판정한다(했다)
+        # `rule_yes` 를 싣지 않는다 — 그 키가 있으면 관제·세션 기록이 교차검증 결과로 읽는다.
         judgement = {
             "fallen": False,
-            "rule_yes": False,
             "vlm": True,
             "vlm_yes": self._yes,
             "suspect_ms": now_ms - self._since,
@@ -181,6 +187,7 @@ class FallMonitor:
         self._since = None
         self._yes = 0
         self._yes_frame = None
+        self._rule_stood = False
         self._yes_asked = None
         self._confirmed = False
         self._escalation.note_fall_suspect(False, now_ms)
@@ -256,6 +263,8 @@ class FallMonitor:
 
     def _ask_cross(self, result: VisionResult, now_ms: int) -> None:
         """규칙 확정의 같은 JPEG를 묻는다. 정지·FAILSAFE도 상태 전이 없이 허용한다."""
+        if self._since is not None:
+            self._rule_stood = True
         if self._rule_seen or self._cross_pending is not None:
             return
         if self._rule_wait_since is None:

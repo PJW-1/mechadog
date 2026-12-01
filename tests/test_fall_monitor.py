@@ -217,8 +217,39 @@ def test_repeated_yes_without_the_rule_is_left_for_review_at_the_timeout(
     assert kind == "fall_review_required"
     assert frame is frames[-1], "마지막 «예» 판독의 프레임이 아니다"
     assert judgement["vlm_yes"] == need
-    assert judgement["rule_yes"] is False and judgement["fallen"] is False
+    assert judgement["fallen"] is False and judgement["reason"] == "repeated_vlm_yes"
+    assert "rule_yes" not in judgement, "교차검증 결과로 읽히는 키를 실었다"
     assert judgement["status"] == "확인 필요"
+
+
+@pytest.mark.parametrize("cross", ["answered-no", "still-busy"])
+def test_a_suspicion_judged_by_the_rule_frame_is_not_recorded_again(
+    parts, cfg: dict, cross: str
+) -> None:
+    """이번 의심에서 규칙 확정 프레임이 섰으면 교차검증이 판정한다 — «아니오»·시간 초과로
+    «확인 필요» 를 이미 남겼으므로, 제한 시간에 반복 판독 기록을 하나 더 남기지 않는다."""
+    fall = parts.monitor
+    gap = int(cfg["fsm"]["fall_confirm_gap_ms"])
+    need = int(cfg["fsm"]["fall_review_vlm_yes"])
+    fall.suspect("yolox", T0)
+    for n in range(need):
+        _answer(parts, T0 + 100 + n * gap)
+    rule_at = T0 + 100 + need * gap
+    rule_frame = SimpleNamespace(
+        jpeg=b"rule", frame_seq=7, fallen=SimpleNamespace(fallen=True, aspect=2.0, still_ms=3000)
+    )
+    fall.ask(rule_frame, rule_at)  # 규칙 확정 프레임 — 같은 JPEG 를 교차검증에 건다
+    if cross == "answered-no":
+        parts.vlm.slot = _down(False)
+        fall.take_cross_reading(rule_at + 50)
+    else:
+        parts.vlm.busy = True  # 판독이 끝나지 않은 채 제한 시간에 닿는다
+    fall.watch(T0 + int(cfg["fsm"]["fall_suspect_timeout_ms"]))
+    kinds = [kind for kind, *_ in parts.records]
+    assert kinds == ["fall_review_required"], kinds
+    _kind, frame, judgement = parts.records[0]
+    assert frame is rule_frame and judgement["rule_yes"] is True
+    assert Event.PERSON_DOWN not in parts.applied
 
 
 def test_a_suspicion_lost_before_the_timeout_leaves_no_review(parts, cfg: dict) -> None:
