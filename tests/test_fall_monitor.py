@@ -138,12 +138,19 @@ def _answer(parts, at: int, value: bool = True) -> None:
     [
         # 의심에 들게 한 «예» 는 세지 않고 간격의 기준이 된다 — 그 간격 안의 «예» 도 세지 않는다.
         (True, [(0.5, True)], 0),
+        # 간격은 진입 판독을 «건» 시각부터 재고, 정확히 한 간격 뒤의 «예» 는 센다.
+        (True, [(1.0, True)], 1),
         # 센 «예» 뒤 간격 안의 «예» 는 세지 않는다.
         (False, [(0.0, True), (0.5, True)], 1),
         # 사이에 «아니오» 가 와도 센 것은 이어진다.
         (False, [(0.0, True), (0.5, False), (1.1, True)], 2),
     ],
-    ids=["entry-yes-is-only-the-baseline", "gap-after-a-counted-yes", "a-no-does-not-reset"],
+    ids=[
+        "entry-yes-is-only-the-baseline",
+        "exact-gap-from-the-entry-ask",
+        "gap-after-a-counted-yes",
+        "a-no-does-not-reset",
+    ],
 )
 def test_yes_counting_rules(
     parts,
