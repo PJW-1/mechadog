@@ -190,6 +190,40 @@ def test_ppe_debug_record_is_display_only(cfg, clock):
     assert events[-1]["judgement"]["vlm"] is False
 
 
+def test_repeated_yes_review_reaches_the_board_without_a_blackbox(cfg, clock):
+    """반복 판독 «확인 필요» 도 블랙박스 없는 구성에서 관제에 닿는다 (ADR-47 결정 7).
+    교차검증이 아니므로 세션 기록의 `fall_cross_result` 로는 남기지 않는다."""
+    records = []
+    recorder = SimpleNamespace(record=lambda *args, **kwargs: records.append((args, kwargs)))
+    board = DashboardState("mechdog-01", stale_after_ms=3000)
+    runtime = Runtime(
+        cfg,
+        device_id="mechdog-01",
+        clock=clock,
+        motion_lock=True,
+        mission=Mission(cfg, mode="factory"),
+        recorder=recorder,
+        dashboard=board,
+    )
+    runtime.incidents.record_scene(
+        "fall_review_required",
+        frame(),
+        {
+            "fallen": False,
+            "vlm": True,
+            "vlm_yes": 2,
+            "suspect_ms": 20000,
+            "reason": "repeated_vlm_yes",
+            "status": "확인 필요",
+            "test_mode": False,
+        },
+    )
+    events, _ = board.events_since(0)
+    assert events[-1]["event"] == "fall_review_required"
+    assert events[-1]["judgement"]["vlm_yes"] == 2
+    assert ("fall_cross_result",) not in [args for args, _kwargs in records]
+
+
 def test_unavailable_vlm_releases_a_review_without_new_frames(cfg):
     cfg["vision"]["ppe"]["test_mode"] = True
     vlm = Vlm()

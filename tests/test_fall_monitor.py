@@ -252,6 +252,31 @@ def test_a_suspicion_judged_by_the_rule_frame_is_not_recorded_again(
     assert Event.PERSON_DOWN not in parts.applied
 
 
+def test_a_rule_frame_that_vanished_before_its_cross_check_still_leaves_a_review(
+    parts, cfg: dict
+) -> None:
+    """규칙 확정 프레임이 섰지만 판독기가 바빠 교차검증을 걸지 못한 채 규칙이 풀리면 교차검증
+    결과가 없다. 그때도 반복 판독 «확인 필요» 는 남아야 한다 — 둘 다 빠지면 관제가 모른다."""
+    fall = parts.monitor
+    gap = int(cfg["fsm"]["fall_confirm_gap_ms"])
+    need = int(cfg["fsm"]["fall_review_vlm_yes"])
+    fall.suspect("yolox", T0)
+    for n in range(need):
+        _answer(parts, T0 + 100 + n * gap)
+    rule_at = T0 + 100 + need * gap
+    rule_frame = SimpleNamespace(
+        jpeg=b"rule", frame_seq=7, fallen=SimpleNamespace(fallen=True, aspect=2.0, still_ms=3000)
+    )
+    parts.zone.waiting = True  # 구역 판독이 워커를 쥐고 있다 — 교차검증을 걸지 못한다
+    fall.ask(rule_frame, rule_at)
+    parts.zone.waiting = False
+    _answer(parts, rule_at + 100, value=False)  # 규칙이 풀린 프레임 — 기다리던 규칙 프레임을 놓는다
+    fall.watch(T0 + int(cfg["fsm"]["fall_suspect_timeout_ms"]))
+    assert [(kind, judgement["reason"]) for kind, _frame, judgement in parts.records] == [
+        ("fall_review_required", "repeated_vlm_yes")
+    ]
+
+
 def test_a_suspicion_lost_before_the_timeout_leaves_no_review(parts, cfg: dict) -> None:
     """«확인 필요» 는 제한 시간 경로에서만 남긴다 — 대상을 잃어 끝난 의심은 남기지 않는다."""
     fall = parts.monitor

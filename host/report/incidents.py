@@ -228,8 +228,11 @@ class IncidentLog:
         elif event_type == "PPE_SETTLED" and (judgement or {}).get("reason") == "경고 횟수 한도":
             self._speaker.play("ppe_unresolved")
         cross_result = judgement is not None and "rule_yes" in judgement
+        # 규칙 프레임 없이 VLM 반복 판독으로 남긴 «확인 필요» 도 쓰러짐 판정이라 같은 길로 보낸다
+        # (ADR-47 결정 7). 세션 기록의 `fall_cross_result` 에는 싣지 않는다 — 교차검증이 아니다.
+        repeated_yes = (judgement or {}).get("reason") == "repeated_vlm_yes"
         if (
-            cross_result
+            (cross_result or repeated_yes)
             and self._dashboard is not None
             and (self.blackbox is None or self._event_publisher is None)
         ):
