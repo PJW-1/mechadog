@@ -327,7 +327,7 @@ class _BusyThenDone(OneSlotVlm):
         super().__init__()
         self.answers: list[bool] = []
 
-    @property  # type: ignore[override]
+    @property
     def busy(self) -> bool:
         return self.answers.pop(0) if self.answers else False
 
