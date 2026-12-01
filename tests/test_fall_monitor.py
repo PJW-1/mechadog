@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import logging
 from types import SimpleNamespace
 
 import pytest
@@ -95,8 +96,12 @@ def test_a_late_answer_asked_during_an_ended_suspicion_is_dropped(parts) -> None
     assert not fall.suspected, "끝난 의심의 늦은 답이 다시 의심을 켰다"
 
 
-def test_a_yes_asked_before_the_suspicion_is_not_counted(parts, cfg: dict) -> None:
-    """의심에 들기 전에 건 판독의 «예» 는 확정에 세지 않는다 — 순찰 판독과 누움이 겹친 경우."""
+def test_a_yes_asked_before_the_suspicion_is_not_counted(
+    parts, cfg: dict, caplog: pytest.LogCaptureFixture
+) -> None:
+    """의심에 들기 전에 건 판독의 «예» 는 의심 중 «예» 로 세지 않는다 — 순찰 판독과 누움이
+    겹친 경우. 센 횟수는 제한 시간 로그(`fall_suspect_timeout` 의 `vlm_yes`)로 본다.
+    어느 «예» 도 확정에는 쓰지 않는다 (ADR-47)."""
     fall = parts.monitor
     every = int(cfg["vision"]["vlm"]["patrol_interval_ms"])
     fall.ask(FRAME, T0)  # 첫 순찰 판독 시각을 잡는다
@@ -107,13 +112,18 @@ def test_a_yes_asked_before_the_suspicion_is_not_counted(parts, cfg: dict) -> No
     parts.vlm.slot = _down()
     fall.take_reading(since + 100)  # 의심 전에 건 «예» — 세지 않는다
     gap = int(cfg["fsm"]["fall_confirm_gap_ms"])
-    # 뒤이은 «예» 는 간격을 지켜 하나 모자라게만 받는다 — 앞의 «예» 를 셌다면 확정이다.
-    for n in range(1, int(cfg["fsm"]["fall_confirm_vlm_yes"])):
+    counted = 2
+    for n in range(1, counted + 1):  # 의심 중에 간격을 지켜 건 «예» 만 센다
         fall.ask(FRAME, T0 + every + n * gap)
         parts.vlm.slot = _down()
         fall.take_reading(T0 + every + n * gap + 100)
     assert not fall.confirmed
     assert Event.PERSON_DOWN not in parts.applied
+    limit = int(cfg["fsm"]["fall_suspect_timeout_ms"])
+    with caplog.at_level(logging.INFO, logger="mechadog.runtime"):
+        fall.watch(since + limit)
+    timeouts = [r for r in caplog.records if getattr(r, "event", "") == "fall_suspect_timeout"]
+    assert [r.detail["vlm_yes"] for r in timeouts] == [counted]
 
 
 def test_a_dead_worker_frees_the_slot_without_a_verdict(parts, cfg: dict) -> None:

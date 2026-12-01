@@ -3950,15 +3950,13 @@ def test_a_patrol_reading_asks_only_person_down_every_interval(
 
 
 @pytest.mark.usefixtures("unlock_modes")
-def test_a_reading_alone_suspects_and_its_entry_answer_does_not_count(
+def test_a_reading_alone_suspects_but_never_confirms_without_the_rule(
     config: dict, clock: FakeClock
 ) -> None:
     """판독 «예» 는 의심 신호다 (S3). 박스가 없으면 제자리에 서서 판독이 끝날 때마다 다시
-    묻는다(S6). **의심에 들게 한 «예» 는 확정에 세지 않는다** — 그 뒤로
-    `fsm.fall_confirm_vlm_yes` 회를 더 받아야 한다 (2026-09-28 사용자 결정 «진입 뒤 2번 더»).
-    간격은 진입 판독의 프레임부터 잰다."""
+    묻는다(S6). **확정은 누움 규칙이 정지 시간을 채운 프레임의 교차검증에서만 난다** (ADR-47)
+    — 규칙 확정 없이 «예» 가 간격을 두고 여러 번 쌓여도 L1 의심에 머문다."""
     every = int(config["vision"]["vlm"]["patrol_interval_ms"])
-    need = int(config["fsm"]["fall_confirm_vlm_yes"])
     gap = int(config["fsm"]["fall_confirm_gap_ms"])
     runtime, vision, fake, _ = _factory_runtime(config, clock, *[DOWN] * 400)
     at = 100
@@ -3968,12 +3966,11 @@ def test_a_reading_alone_suspects_and_its_entry_answer_does_not_count(
     assert runtime.behavior.state == "ALERT", "판독 «예» 로 의심에 들지 않았다"
     assert runtime.escalation.level is Level.L1
     asked = at - 200  # 진입 판독은 의심에 든 틱의 앞 틱에 걸었다
-    last = asked + need * gap
+    last = asked + 3 * gap  # 간격을 지킨 «예» 가 세 번 더 쌓이는 시간
     for now in range(at, last + 100, 100):
         _floor(runtime, vision, now, person=False)
         assert runtime.escalation.level is Level.L1, f"진입 뒤 {now - asked}ms 만에 확정했다"
-    assert fake.submitted >= need * gap // 100, "의심 중에는 판독이 끝날 때마다 다시 묻는다"
-    _floor(runtime, vision, last + 100, person=False)
+    assert fake.submitted >= 3 * gap // 100, "의심 중에는 판독이 끝날 때마다 다시 묻는다"
     assert runtime.escalation.reason != "PERSON_DOWN", "규칙 없이 VLM만으로 확정하면 안 된다"
 
 
@@ -4005,20 +4002,21 @@ def test_confirming_a_fall_alarm_returns_to_patrol(config: dict, clock: FakeCloc
 
 
 @pytest.mark.usefixtures("unlock_modes")
-def test_a_no_between_readings_does_not_reset_the_count(config: dict, clock: FakeClock) -> None:
-    """센 «예» 사이에 «아니오» 가 끼어도 센 것은 이어진다 — 누움 누적이 «끊겨도 누적» 이던
-    것과 같다 (S4). 판독은 0.1초마다 한 번 돈다(`ScriptedVlm`)."""
-    need = int(config["fsm"]["fall_confirm_vlm_yes"])
+def test_yes_readings_mixed_with_no_do_not_confirm_without_the_rule(
+    config: dict, clock: FakeClock
+) -> None:
+    """«예» 와 «아니오» 가 섞여 간격마다 «예» 가 쌓여도, 누움 규칙의 정지 확정이 없으면
+    확정하지 않는다 (ADR-47). 판독은 0.1초마다 한 번 돈다(`ScriptedVlm`)."""
+    yes_readings = 3
     gap = int(config["fsm"]["fall_confirm_gap_ms"])
     per_gap = gap // 100
-    script = [DOWN, *[UP] * (per_gap - 1)] * need
+    script = [DOWN, *[UP] * (per_gap - 1)] * yes_readings
     runtime, vision, _, _ = _factory_runtime(config, clock, *script)
     _floor(runtime, vision, 100, lying=True)  # 의심 진입 — 여기서 건 판독이 첫 «예» 다
-    last = 100 + (need - 1) * gap
+    last = 100 + yes_readings * gap
     for at in range(200, last + 100, 100):
         _floor(runtime, vision, at, lying=True)
-        assert runtime.escalation.level is Level.L1, f"{at}ms — 간격이 차기 전에 확정했다"
-    _floor(runtime, vision, last + 100, lying=True)
+        assert runtime.escalation.level is Level.L1, f"{at}ms — 규칙 확정 없이 단계가 바뀌었다"
     assert runtime.escalation.reason != "PERSON_DOWN", "규칙이 없는 누적 VLM yes로 확정하면 안 된다"
 
 

@@ -114,6 +114,9 @@ mission:
 
 fsm:
   hold_on_latched_alarm: false  # 래치 L3 동안 정지, 관제 경보 확인 뒤 재개
+  # 순찰 중 주기 스캔을 켜고 끄는 스위치다. 끄면 `SCAN_DUE` 타이머를 걸지 않는다
+  # (`host/behavior/fsm.py` 의 `behavior_from_config`). 주기는 아래 값이다.
+  patrol_scan_enabled: true
   patrol_scan_interval_s: 10  # FR-2.4
   scan_duration_s: 3
   # 부호 주의 — 양수 pitch 는 앞이 «내려간다» (PROTOCOL 2절 · ROS REP-103). 그래서 «고개를
@@ -137,6 +140,9 @@ fsm:
   # 박스가 459px 에 못 닿는 사람(웅크림·앉음)도 세운다. 둘 중 먼저 닿는 쪽이 정지선이다
   # (ADR-40). 온보드 반사 정지(7cm · 2026-10-06 에 25cm 에서 개정)보다 앞에 둔다 — 그쪽은 추종을 끊는 안전 정지다.
   track_stop_dist_cm: 40
+  # 쓰러짐 의심 접근의 초음파 정지선이다. 일반 추종(`track_stop_dist_cm`)과 따로 둔다 —
+  # 누운 사람은 가까이 가면 화면 밖으로 나가므로 더 먼 곳에서 멈출 수 있어야 한다 (ADR-15 예외).
+  fall_track_stop_dist_cm: 40
   # ── 제자리 회전 (ADR-40) ─────────────────────────────────────
   # 정지선에서는 제자리에서 돌아 중앙을 맞춘 뒤 고개를 든다. 정지선 전이라도 편차가
   # `split` 을 넘으면 먼저 제자리에서 돈다. 각은 두 단계뿐이다 (ADR-40 결정 4 · 근거).
@@ -153,8 +159,6 @@ fsm:
   # ── 공장 쓰러짐 의심 → 확정 (ADR-42 결정 2 · ADR-47 결정 6 · WBS 4.8.3) ──
   # 누움 후보나 VLM `person_down` «예» 한 번이면 의심(L1)이다. 확정(L3)은 YOLOX 누움이 정지
   # `vision.fallen.confirm_ms` 를 채운 같은 프레임을 VLM 에 물어 «예» 일 때다(ADR-47).
-  # ⚠️ 2026-10-07 부터 코드가 읽지 않는다 — 의심 뒤 «예» 누적 확정(ADR-42)을 ADR-47 이 대체했다.
-  fall_confirm_vlm_yes: 2
   # 의심 중 센 «예» 끼리(의심에 들게 한 «예» 포함) 건 프레임이 이만큼 떨어져야 다음 «예» 로 센다.
   # 그 횟수는 로그(`fall_suspect_timeout` 의 `vlm_yes`)에만 남고 확정에는 쓰지 않는다.
   fall_confirm_gap_ms: 1000

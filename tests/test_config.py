@@ -166,6 +166,41 @@ def test_runtime_timer_keys_are_validated_before_startup(cfg: dict, section: str
         validate_base_config(broken)
 
 
+@pytest.mark.parametrize("value", ["false", 0, None])
+def test_patrol_scan_switch_must_be_a_bool(cfg: dict, value: object) -> None:
+    """따옴표로 쓴 `"false"` 는 참으로 읽혀 스캔이 켜진다 — bool 이 아니면 시작 전에 막는다."""
+    from copy import deepcopy
+
+    from host.common.config import validate_base_config
+
+    broken = deepcopy(cfg)
+    broken["fsm"]["patrol_scan_enabled"] = value
+    with pytest.raises(ConfigError, match="patrol_scan_enabled"):
+        validate_base_config(broken)
+
+
+@pytest.mark.parametrize("key", ["track_stop_dist_cm", "fall_track_stop_dist_cm"])
+@pytest.mark.parametrize("value", [0, -1, None])
+def test_stop_distances_must_be_positive(cfg: dict, key: str, value: object) -> None:
+    """정지선이 0 이하이거나 없으면 초음파가 추종을 세우지 못한다."""
+    from copy import deepcopy
+
+    from host.common.config import validate_base_config
+
+    broken = deepcopy(cfg)
+    broken["fsm"][key] = value
+    with pytest.raises(ConfigError, match=key):
+        validate_base_config(broken)
+
+
+def test_mechdog_02_keeps_its_field_stop_distances_and_scan_switch() -> None:
+    """시연 기체는 이동 중 주기 스캔을 끄고, 두 정지선을 모두 150cm 로 둔다 (리허설 값)."""
+    fsm = load_config("mechdog-02")["fsm"]
+    assert fsm["patrol_scan_enabled"] is False
+    assert fsm["track_stop_dist_cm"] == 150
+    assert fsm["fall_track_stop_dist_cm"] == 150
+
+
 def test_gait_params_within_api_range(cfg: dict) -> None:
     """HW_MechDog API 허용 범위 (DR-1).
 

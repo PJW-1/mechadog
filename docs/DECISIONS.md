@@ -371,6 +371,12 @@ GPU 를 안 쓰는 결정이 아니라 **아무 GPU 나 쓰겠다는 결정**이
 **초음파의 역할** — 원래 잘하는 일인 근거리 충돌 회피(FR-2.2)에만 쓴다. 정지 거리는
 [ADR-47](#adr-47) 결정 4 를 따른다.
 
+**예외 · 쓰러짐 의심 접근** — 쓰러짐 의심 접근은 초음파 150cm에서 멈춘다. 40cm까지 다가가면
+누운 사람이 화면 밖으로 나가는 것을 리허설에서 확인했기 때문이다. 이 정지선은 일반 추종의
+`fsm.track_stop_dist_cm` 과 나눈 `fsm.fall_track_stop_dist_cm` 이고, 시연 기체
+`config/devices/mechdog-02.yaml` 이 150 을 쓴다(기본 설정은 40). 접근과 조준은 [ADR-40](#adr-40),
+쓰러짐 확정은 [ADR-47](#adr-47) 결정 6 을 따른다.
+
 <a id="adr-16"></a>
 ## ADR-16 · 안전 로직에 상태 억제 플래그를 쓰지 않는다 *(일반 원칙)*
 
@@ -1656,7 +1662,7 @@ VLM 을 전제로 한 능력이다.
 ## ADR-40 · 경비 대응은 **제자리 회전으로 중앙을 맞춘 뒤** 고개를 들고, L1 은 **고개를 든 순간** 시작한다
 
 **관련:** FR-3.2 · FR-3.3 · FR-3.5 · [ADR-11](#adr-11) · 아키텍처 3.1 L1 · `fsm.track_stop_dist_cm` ·
-`fsm.track_turn_*`.
+`fsm.track_turn_*` · 쓰러짐 의심 접근의 정지선 `fsm.fall_track_stop_dist_cm`([ADR-15](#adr-15) 예외).
 
 **문제**
 
@@ -2093,7 +2099,7 @@ VLM 을 전제로 한 능력이다.
 3. **스캔 시각 이전의 가장 최근 IMU 표본이 신선하고 roll·pitch 어느 쪽이든 절댓값이 45° 를 넘으면, 그 스캔의 IMU 표본 전부를 버린다.** 서 있는지는 조건이 아니며(`host/behavior/scan_gate.py` `check`) 창 안의 이전 표본도 남지 않는다. IMU 는 신선하지 않은 것으로 처리되어 기울기(`tilted`) 판정을 건너뛰고, 스캔 기울기 판정은 POSE 명령 상태(`before_pose`·`pose_tilt`·`pose_settling`)로만 한다. [ADR-36](#adr-36) 이 «이 기체의 IMU 자세각을 믿을 수 없다» 고 한 것과 같은 근거다.
 4. **초음파 반사 정지는 7cm, 해제는 10cm 다 (전 기체).** 펌웨어 상수 `kObstacleStopCm` · `kObstacleClearCm`(`firmware/mechdog_motion/mechdog_motion.ino`)이다. 주행 중 정지는 LiDAR 정면 정지(결정 1, 센서 중심 0.25m ≈ 코끝 약 14cm)가 먼저 맡고, 초음파는 LiDAR 높이 아래의 낮은 물체를 위한 마지막 안전장치로 둔다. 온보드가 호스트 LiDAR 비상정지(센서 중심 0.1m)보다 먼저 서는 순서는 유지한다(`safety.sonar_from_lidar_mm` 110 으로 같은 기준점에 옮겨 비교).
 5. **현장 기체 `mechdog-02` 의 화기 위험구역은 A(작업실)이고, 위험물 장면은 라이터만 쓴다.** 공장 모드 기본값(C)은 [ADR-43](#adr-43) 그대로다. 세부는 [시연 시나리오의 시연 촬영 절](features/factory-demo-scenario.md) 에 있다.
-6. **쓰러짐 확정(`PERSON_DOWN`)은 규칙 확정 프레임의 VLM 교차검증으로만 한다.** YOLOX 누움 규칙이 확정 조건(`vision.fallen` 종횡비 ≥1.5 · 이동 ≤20px 이 `confirm_ms` 3000ms 이어짐)을 채운 프레임의 같은 JPEG 를 VLM `person_down` 에 묻는다(`host/behavior/fall_monitor.py` `_ask_cross`). 답이 «예» 면 `person_fallen` 을 남기고 `PERSON_DOWN` 으로 확정한다. «아니오» · 판독 실패 · `vision.vlm.budget_ms`(3000ms) 초과 · 판독기 사용 중이면 `fall_review_required`(관제 표시 «쓰러짐 확인 필요»)만 남기고 확정하지 않는다. 의심(L1) 진입·해제 조건은 [ADR-42](#adr-42) 결정 2 이고, 의심 중 «예» 는 의심 유지에만 쓰고 확정에는 세지 않는다. `fsm.fall_confirm_vlm_yes` 는 코드가 읽지 않는다.
+6. **쓰러짐 확정(`PERSON_DOWN`)은 규칙 확정 프레임의 VLM 교차검증으로만 한다.** YOLOX 누움 규칙이 확정 조건(`vision.fallen` 종횡비 ≥1.5 · 이동 ≤20px 이 `confirm_ms` 3000ms 이어짐)을 채운 프레임의 같은 JPEG 를 VLM `person_down` 에 묻는다(`host/behavior/fall_monitor.py` `_ask_cross`). 답이 «예» 면 `person_fallen` 을 남기고 `PERSON_DOWN` 으로 확정한다. «아니오» · 판독 실패 · `vision.vlm.budget_ms`(3000ms) 초과 · 판독기 사용 중이면 `fall_review_required`(관제 표시 «쓰러짐 확인 필요»)만 남기고 확정하지 않는다. 의심(L1) 진입·해제 조건은 [ADR-42](#adr-42) 결정 2 이고, 의심 중 «예» 는 의심 유지에만 쓰고 확정에는 세지 않는다.
 
 **대안**
 

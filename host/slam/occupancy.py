@@ -251,7 +251,7 @@ class OccupancyGrid:
             ring = _disk_dilate(occupied, k) & ~covered
             distance[ring] = k * res
             covered |= ring
-        field = np.exp(-(distance**2) / (2.0 * sigma_m * sigma_m)).astype(np.float32)
+        field: np.ndarray = np.exp(-(distance**2) / (2.0 * sigma_m * sigma_m)).astype(np.float32)
         field[~covered] = 0.0
         self._lf_cache = (fingerprint, field)
         return field

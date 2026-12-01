@@ -1,7 +1,10 @@
-"""스캔 정합 측위와 매핑 — **P2 에서 `slam_toolbox` 로 교체될 자리** (FR-6 · ADR-7 · ADR-9).
+"""스캔 정합 측위와 매핑 — 운용 측위의 본체 (ADR-7 · ADR-9 · ADR-18).
 
-잠정 구현이다 — `slam_toolbox` 가 서면(WBS 5.4.1) 빠진다 (ADR-9). 교체 접점은 지도 형식
-하나(`occupancy.OccupancyGrid.load()`)라 루프 클로저 등 성능을 더 들이지 않는다.
+순찰 중 로봇의 지도 위 자세는 이 모듈의 정합이 정한다. MechDog 은 엔코더가 없는 4족이라
+바퀴 오도메트리처럼 믿을 만한 이동량이 없다. 그래서 자세는 미리 만든 지도에 대한 상관 탐색
+(`match` · 국소 추적, `global_match` · 전역 재측위)으로 정하고, 보낸 명령에서 나온 이동량은
+탐색 범위를 정하는 데만 쓴다. `slam_toolbox`(ROS2 컨테이너)는 지도 관측·시각화를 맡고,
+두 쪽은 지도 형식(`occupancy.OccupancyGrid.load()`) 하나로 이어진다.
 
 ---
 
@@ -226,7 +229,8 @@ def _score_candidates(
     valid = (point_rows >= 0) & (point_rows < rows) & (point_cols >= 0) & (point_cols < cols)
     values = np.zeros(point_rows.shape, dtype=np.float64)
     values[valid] = field[point_rows[valid], point_cols[valid]]
-    return values.sum(axis=1)
+    scores: np.ndarray = values.sum(axis=1)
+    return scores
 
 
 def _scorer(
