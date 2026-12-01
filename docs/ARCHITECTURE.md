@@ -122,7 +122,7 @@ flowchart LR
 | `TRACK` | 대상이 중앙에 정렬됨 | `ALERT` | 경계 자세를 유지한다 |
 | `ALERT` / `TRACK` | 대상 미검출 지속 (`fsm.target_lost_timeout_s` 5초) | `PATROL` | 고개를 중립으로 내리고 순찰에 복귀한다 |
 | `ALERT` | 미인증 지속 · 경비 모드 | `AUTH_WAIT` | 단계 L2 로 올리고 사원증·암구호 인증을 요구한다 |
-| `AUTH_WAIT` | 사원증 또는 암구호 인증 성공 | `PATROL` | 단계 L0 으로 내리고 순찰에 복귀한다 |
+| `AUTH_WAIT` | 인증 성공 (기본 `auth.require_both: true`: 암구호 확인 뒤 새로 제시한 사원증까지) | `PATROL` | 단계 L0 으로 내리고 순찰에 복귀한다 |
 | `AUTH_WAIT` | 인증 2회 실패 또는 30초 초과 | `ALERT` | 단계 L3 경보를 올린다 |
 | `PATROL` | 구역 도착 | `ZONE_INSPECT` | 멈추고 방향을 맞춘 뒤 VLM 장면 판독을 건다. 위험구역에서는 위험물 검출기도 돈다 |
 | `ZONE_INSPECT` | 점검 완료 · 위험 없음 | `PATROL` | 다음 구역으로 간다 |

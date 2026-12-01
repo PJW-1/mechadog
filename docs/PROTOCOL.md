@@ -31,7 +31,7 @@ flowchart LR
 
 ### 메시지 형식
 
-모든 UDP 메시지는 한 줄 JSON 이며 `seq` · `ts` · `type` 세 필드를 공통 필수로 갖는다.
+모든 UDP 메시지는 한 줄 JSON 이다. Host 가 보내는 명령과 중계 노드의 `SCAN` 은 `seq` · `ts` · `type` 세 필드를 공통 필수로 갖고, 텔레메트리는 `type` 없이 [7절](#7-텔레메트리-mechdog--host)의 필드를 쓴다.
 
 | 필드 | 타입 | 의미 |
 | :--- | :--- | :--- |
@@ -203,13 +203,13 @@ FSM 은 Host 에서 돈다. 로봇이 스스로 아는 상태는 온보드 3종�
 ```json
 {"seq": 88, "ts": 1756800000500, "device_id": "mechdog-b", "boot_id": "7f3a91c2e8b40d65",
  "state": "PATROL", "dist_cm": 47, "imu": {"pitch": 1.2, "roll": -0.4, "yaw": 183.5},
- "batt_v": 7.62, "last_cmd_age_ms": 34,
+ "batt_v": 7.62, "last_cmd_age_ms": 34, "safety_latched": false,
  "flags": {"lowbatt": false, "tipped": false, "link_ok": true, "obstacle": false}}
 ```
 
 | 필드 | 뜻 |
 | :--- | :--- |
-| `safety_latched` | 로봇 자체 래치. Host 가 보낸 값이 반향되지 않으므로 해제 판단에 쓴다 |
+| `safety_latched` | 로봇 자체 래치. Host 가 보낸 값이 반향되지 않으므로 해제 판단에 쓴다. 구형 펌웨어에는 없어 ②의 필수 필드는 아니지만, Host 는 이 값이 `false` 로 와야 `FAILSAFE` 를 떠난다([4절](#4-안전-정지와-해제)) |
 | `flags.obstacle` | 근거리 반사 정지가 지금 걸려 있는가. 선택 필드이며, 없으면 구형 펌웨어로 본다 |
 | `flags.service` | 서비스 모드 여부. 선택 필드 |
 

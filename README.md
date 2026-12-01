@@ -82,14 +82,14 @@
 | 항목 | 수치 | 측정 조건 | 근거 |
 | :--- | :--- | :--- | :--- |
 | 무선 지연 스파이크 | ping 평균 12ms, 최대 292ms (40회) | `mechdog-01`, 래치돼 정지한 로봇, 현장 2.4GHz | [ADR-39](docs/DECISIONS.md#adr-39) |
-| 카메라 → 판단 → 정지 명령 | 최소 81ms, 최대 121ms (예산 250ms) | `mechdog-01`, 사슬을 끝까지 확정한 프레임 4장 | [E2E 측정](docs/evidence/measurements/2026-09-15-e2e-chain.md) |
+| 카메라 → 판단 → 정지 명령 | 최소 81ms, 최대 121ms. 10Hz 틱 대기(최악 100ms)를 더한 런타임 경로 최악 221ms (예산 250ms) | `mechdog-01`, 사슬을 끝까지 확정한 프레임 4장, 측정 도구는 추론 직후 틱을 기다리지 않고 `STOP` 송신 | [E2E 측정](docs/evidence/measurements/2026-09-15-e2e-chain.md) |
 | 검출기 처리 시간 | 평균 8.2ms, p95 8.6ms | 기준 PC(RTX 3080)·DirectML, 전처리+추론+후처리, n=50 | [ADR-24](docs/DECISIONS.md#adr-24) |
 | PC ↔ 로봇 UDP 왕복 | 평균 3.2ms, 최대 15.4ms, 손실 0% | XIAO VGA 25fps 를 수신하는 동안 | [ADR-23](docs/DECISIONS.md#adr-23) |
 | 텔레메트리 수신률 | 10.00Hz (30초에 새 `seq` 300건) | `mechdog-01`, 반복값이 아닌 새 `seq` 로 계수 | [텔레메트리 실측](field_tests/results/20260917_6.4.1-g1/summary.md) |
 | 관제 화면 FPV | 22.62fps (272장 / 11.982초) | 검출 박스 포함 브라우저 WebSocket, 순서 역전·JPEG 오류 0건 | [ADR-32](docs/DECISIONS.md#adr-32) |
 | 초음파 반사 정지 | 확인 항목 9/9 통과, 상태 떨림 29회 → 0회 | `mechdog-01` 받침대 시험, 21cm 장애물, 정지 거리 설정 25cm, 해제 조건 수정 전후 | [반사 정지 실측](field_tests/results/20260917_3.2.6-obstacle-stop/summary.md) |
 | 공장 시연 동선 한 바퀴 | 약 6분 완주, 스캔 정합 점수 0.74\~0.92, `LINK_LOST` 0회 | `mechdog-02`, 실내 4구역 S0→A→B→C→D→S0, LiDAR 동선 점 추종 | [현장 순찰 실측](docs/evidence/measurements/2026-10-06-field-patrol.md) |
-| 쓰러짐 교차검증 | 쓰러짐 장면 3건 모두 VLM «예», 정지 시험 장면 판독 306ms | `mechdog-02` 현장, 누움 규칙 확정 프레임(가로÷세로 2.14\~3.6) | [현장 순찰 실측](docs/evidence/measurements/2026-10-06-field-patrol.md#3-사건과-전압-관측) |
+| 쓰러짐 판독 | 쓰러짐 장면 3건 모두 VLM «예», 정지 시험 장면은 교차검증 확정·판독 306ms | `mechdog-02` 현장, 장면 3건의 박스 가로÷세로 2.14\~3.6, 정지 시험 장면은 정지 3.03초 | [현장 순찰 실측](docs/evidence/measurements/2026-10-06-field-patrol.md#3-사건과-전압-관측) |
 | 보호구 판정 | 적합 구간 위반 확정 0회, 판정 가능률 82.5% (4880/5913) | `mechdog-01` XIAO 15cm 장착, ppe-v5, 직립 4구간 8499프레임 | [PPE 합격 실측](docs/evidence/PPE_ACCEPTANCE.md) |
 
 스캔 정합 점수는 스캔 점 가운데 지도의 벽에 얹힌 점의 비율이며, 위치 오차가 아닙니다.
