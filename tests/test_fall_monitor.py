@@ -319,6 +319,78 @@ def test_the_last_yes_finished_on_the_timeout_tick_is_counted(parts, cfg: dict) 
     assert frame is last and judgement["vlm_yes"] == need
 
 
+class _BusyThenDone(OneSlotVlm):
+    """`busy` 를 물을 때마다 `answers` 에서 하나씩 꺼낸다 — 판독 스레드가 두 수거 사이에
+    끝나는 경합을 흉내 낸다. 다 꺼내면 한가하다."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.answers: list[bool] = []
+
+    @property
+    def busy(self) -> bool:
+        return self.answers.pop(0) if self.answers else False
+
+    @busy.setter
+    def busy(self, _value: bool) -> None:
+        pass
+
+
+def _rule_frame() -> SimpleNamespace:
+    return SimpleNamespace(
+        jpeg=b"rule", frame_seq=7, fallen=SimpleNamespace(fallen=True, aspect=2.0, still_ms=3000)
+    )
+
+
+def test_a_cross_check_confirmed_on_the_timeout_tick_keeps_the_alarm(cfg: dict) -> None:
+    """제한 시간 틱의 두 번째 수거에서 교차검증이 «예» 로 끝나면 L3 를 올린 채 둔다 —
+    같은 틱에 `FALL_RESOLVED` 로 순찰에 돌려보내지 않는다."""
+    vlm = _BusyThenDone()
+    behavior = behavior_from_config(Commander(), cfg)
+    behavior.event(Event.START_PATROL, now_ms=T0)
+    applied: list[Event] = []
+
+    def apply(event: Event, now_ms: int) -> bool:
+        applied.append(event)
+        return behavior.event(event, now_ms=now_ms)
+
+    fall = FallMonitor(
+        cfg,
+        behavior=behavior,
+        mission=Mission(cfg, mode="factory"),
+        escalation=Escalation(cfg),
+        vlm=vlm,
+        apply=apply,
+        record=lambda *_args: None,
+        zone_waiting=lambda: False,
+    )
+    limit = int(cfg["fsm"]["fall_suspect_timeout_ms"])
+    fall.suspect("yolox", T0)
+    fall.ask(_rule_frame(), T0 + limit - 500)  # 예산 안 — 제한 시간 틱에도 판독이 돈다
+    vlm.answers = [True]  # 첫 수거에서는 돌고 있고, 두 번째 수거 직전에 끝난다
+    vlm.slot = _down()
+    fall.watch(T0 + limit)
+    assert Event.PERSON_DOWN in applied
+    assert Event.FALL_RESOLVED not in applied
+    assert fall.confirmed
+
+
+def test_a_cross_check_still_running_at_the_timeout_suppresses_the_review(parts, cfg: dict) -> None:
+    """제한 시간에 규칙 프레임의 교차검증 판독이 예산 안에서 아직 돌면 반복 판독 기록을
+    남기지 않는다 — 그 결과는 의심이 끝난 뒤에 도착해도 기록된다."""
+    fall = parts.monitor
+    gap = int(cfg["fsm"]["fall_confirm_gap_ms"])
+    need = int(cfg["fsm"]["fall_review_vlm_yes"])
+    limit = int(cfg["fsm"]["fall_suspect_timeout_ms"])
+    fall.suspect("yolox", T0)
+    for n in range(need):
+        _answer(parts, T0 + 100 + n * gap)
+    fall.ask(_rule_frame(), T0 + limit - 500)
+    parts.vlm.busy = True
+    fall.watch(T0 + limit)
+    assert parts.records == []
+
+
 def test_a_suspicion_lost_before_the_timeout_leaves_no_review(parts, cfg: dict) -> None:
     """«확인 필요» 는 제한 시간 경로에서만 남긴다 — 대상을 잃어 끝난 의심은 남기지 않는다."""
     fall = parts.monitor

@@ -151,6 +151,8 @@ class FallMonitor:
         elif not self._confirmed and now_ms - self._since >= self._timeout_ms:
             # 런타임은 이 틱의 판독 수거보다 먼저 여기를 부른다 — 막 끝난 «예» 를 먼저 센다.
             self.take_reading(now_ms)
+            if self._confirmed:
+                return  # 그 수거에서 교차검증이 확정했다(`PERSON_DOWN`) — 경보를 풀지 않는다
             LOG.info("fall_suspect_timeout", vlm_yes=self._yes)
             self._review_repeated_yes(now_ms)
             self.resolve(now_ms)
