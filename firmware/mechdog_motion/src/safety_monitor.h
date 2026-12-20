@@ -9,11 +9,11 @@ namespace mechadog {
 
 // Tier 1 온보드 안전 판정 — 근거리 반사 정지(`3.2.6`)와 저전압 감시(`3.2.2`).
 //
-// ⚠️ **호스트를 기다리지 않는다** (아키텍처 1.2). 10Hz 명령 격자만으로도 평균
+// ⚠️ **호스트를 기다리지 않는다** (아키텍처 2절). 10Hz 명령 격자만으로도 평균
 // 50ms 를 쓰고, 호스트가 죽으면 판정 자체가 사라진다.
 //
 // 이 파일에는 하드웨어 호출이 없다 — 센서 값을 받아 판정만 돌려준다. 그래서
-// 로봇 없이 PC 에서 전수 시험할 수 있다 (CONTRIBUTING 5.2 HAL 분리).
+// 로봇 없이 PC 에서 전수 시험할 수 있다 (CONTRIBUTING 5절 HAL 분리).
 struct SafetyThresholds {
   // 기본값은 PC 단위 시험(test/test_safety_monitor.cpp)용이다. 실기 값은 스케치가
   // kObstacleStopCm·kObstacleClearCm(7/10cm, 2026-10-06 · ADR-47)로 덮어쓴다.

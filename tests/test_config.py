@@ -166,6 +166,54 @@ def test_runtime_timer_keys_are_validated_before_startup(cfg: dict, section: str
         validate_base_config(broken)
 
 
+@pytest.mark.parametrize("value", ["false", 0, None])
+def test_patrol_scan_switch_must_be_a_bool(cfg: dict, value: object) -> None:
+    """따옴표로 쓴 `"false"` 는 참으로 읽혀 스캔이 켜진다 — bool 이 아니면 시작 전에 막는다."""
+    from copy import deepcopy
+
+    from host.common.config import validate_base_config
+
+    broken = deepcopy(cfg)
+    broken["fsm"]["patrol_scan_enabled"] = value
+    with pytest.raises(ConfigError, match="patrol_scan_enabled"):
+        validate_base_config(broken)
+
+
+@pytest.mark.parametrize("value", [0, -1, 1.5, True, None])
+def test_fall_review_threshold_must_be_a_positive_int(cfg: dict, value: object) -> None:
+    """0 이하면 «예» 없는 의심마다 확인 필요가 남는다 — 양의 정수만 받는다."""
+    from copy import deepcopy
+
+    from host.common.config import validate_base_config
+
+    broken = deepcopy(cfg)
+    broken["fsm"]["fall_review_vlm_yes"] = value
+    with pytest.raises(ConfigError, match="fall_review_vlm_yes"):
+        validate_base_config(broken)
+
+
+@pytest.mark.parametrize("key", ["track_stop_dist_cm", "fall_track_stop_dist_cm"])
+@pytest.mark.parametrize("value", [0, -1, None])
+def test_stop_distances_must_be_positive(cfg: dict, key: str, value: object) -> None:
+    """정지선이 0 이하이거나 없으면 초음파가 추종을 세우지 못한다."""
+    from copy import deepcopy
+
+    from host.common.config import validate_base_config
+
+    broken = deepcopy(cfg)
+    broken["fsm"][key] = value
+    with pytest.raises(ConfigError, match=key):
+        validate_base_config(broken)
+
+
+def test_mechdog_02_keeps_its_field_stop_distances_and_scan_switch() -> None:
+    """시연 기체는 이동 중 주기 스캔을 끄고, 두 정지선을 모두 150cm 로 둔다 (리허설 값)."""
+    fsm = load_config("mechdog-02")["fsm"]
+    assert fsm["patrol_scan_enabled"] is False
+    assert fsm["track_stop_dist_cm"] == 150
+    assert fsm["fall_track_stop_dist_cm"] == 150
+
+
 def test_gait_params_within_api_range(cfg: dict) -> None:
     """HW_MechDog API 허용 범위 (DR-1).
 
@@ -279,7 +327,7 @@ def test_stream_limit_below_nfr_floor_is_rejected(cfg: dict) -> None:
 
 
 def test_escalation_led_covers_all_levels(cfg: dict) -> None:
-    """L0~L3 과 페일세이프의 색상이 모두 정의되어 있어야 한다 (아키텍처 3.1).
+    """L0~L3 과 페일세이프의 색상이 모두 정의되어 있어야 한다 (아키텍처 5.3).
 
     색상이 빠지면 그 단계에서 로봇 상태를 읽을 수 없다.
     """
@@ -686,7 +734,7 @@ def test_missing_amplitude_still_passes() -> None:
 
 
 def test_unit_profiles_are_not_copies_of_each_other() -> None:
-    """⚠️ **한 기체의 값을 다른 기체에 복사하지 않는다** (CONTRIBUTING 6절).
+    """⚠️ **한 기체의 값을 다른 기체에 복사하지 않는다** (CONTRIBUTING 2절).
 
     서보 오프셋 비대칭이 개체마다 다르고 그 차이가 곧 속도·선회율·직진 편향의
     차이로 나온다. 실제로 `mechdog-01` 은 직진이 **좌**로 휘고 `mechdog-02` 는
@@ -748,7 +796,7 @@ def test_mount_rotation_only_accepts_zero_or_one_eighty(tmp_path: Path) -> None:
         load_with(90)
 
 
-# ── 자세각 부호 (2026-09-15 실측 · PROTOCOL 2절) ──────────────────
+# ── 자세각 부호 (2026-09-15 실측 · PROTOCOL 3절) ──────────────────
 
 
 def test_head_up_postures_are_negative(cfg: dict) -> None:

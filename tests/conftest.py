@@ -1,8 +1,8 @@
-"""공통 테스트 픽스처 (ENGINEERING_GUIDE 2.3).
+"""공통 테스트 픽스처 (CONTRIBUTING 5절).
 
 핵심 부품은 **가짜 시계**다. 시각을 주입 가능하게 만들었기 때문에 300ms
 타임아웃을 실제로 기다리지 않고 0초에 검증할 수 있다. 이 원칙 하나가
-pytest 로 닫을 수 있는 범위를 결정한다 (ENGINEERING_GUIDE 2.1).
+pytest 로 닫을 수 있는 범위를 결정한다 (CONTRIBUTING 5절).
 """
 
 import json

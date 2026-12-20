@@ -11,7 +11,7 @@
   ② **방향은 IMU yaw 의 변화량**
 
 **이 모듈은 소켓도 실시각도 만지지 않는다.** 보낸 전문과 그 시각, IMU 값과 수신
-시각만 받는다 (ENGINEERING_GUIDE 2.1 · `lidar_link.py` 와 같은 구조). 실제 송신은
+시각만 받는다 (CONTRIBUTING 5절 · `lidar_link.py` 와 같은 구조). 실제 송신은
 `host/telemetry/ros2_relay.py` 의 `OdomSender` 가 하고, 호출자는 런타임과
 `tools/ops/patrol_run.py` 둘이다.
 
@@ -60,7 +60,7 @@
     계속되면 안 된다.
   - `STOP` · `ESTOP` · `RESET_SAFE` 는 정지다. **`ESTOP` 뒤에는 `RESET_SAFE` 를 보낼
     때까지 `MOVE` 를 움직임으로 세지 않는다** — 래치가 걸린 로봇은 `MOVE` 를
-    차단한다 (PROTOCOL 2절 안전 정지와 해제).
+    차단한다 (PROTOCOL 4절 안전 정지와 해제).
   - 나머지(`STATE`·`LED`·`SOUND`·`POSE` 등)는 이동을 바꾸지 않는다.
 
 ## 로봇이 스스로 멈춰 있다고 알려 오면 그 말이 이긴다

@@ -7,6 +7,8 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
+
 from conftest import FakeClock
 
 from host.behavior.commander import Commander
@@ -40,13 +42,21 @@ def test_every_timer_names_a_real_transition() -> None:
 
 
 def test_every_timer_value_exists_in_config(cfg: dict) -> None:
-    """타이머 임계는 코드가 아니라 `config.yaml` 에서 온다 (NFR-3①)."""
+    """타이머 임계와 켜고 끄는 스위치는 코드가 아니라 `config.yaml` 에서 온다 (NFR-3①)."""
     for timer in TIMERS:
         node: object = cfg
         for key in timer.path:
             assert isinstance(node, dict) and key in node, f"설정에 {'.'.join(timer.path)} 가 없다"
             node = node[key]
         assert isinstance(node, int | float) and node > 0
+        if timer.switch is not None:
+            node = cfg
+            for key in timer.switch:
+                assert isinstance(node, dict) and key in node, (
+                    f"설정에 {'.'.join(timer.switch)} 가 없다"
+                )
+                node = node[key]
+            assert isinstance(node, bool)
 
 
 def test_latch_guard_covers_only_recovery_events() -> None:
@@ -77,7 +87,7 @@ def test_host_cannot_leave_failsafe_while_the_robot_reports_it(clock, cfg) -> No
 
 
 def test_reset_works_once_the_robot_reports_recovery(clock, cfg) -> None:
-    """페일세이프를 벗어날지는 **로봇이 정하고 호스트가 따라간다** (아키텍처 1.2)."""
+    """페일세이프를 벗어날지는 **로봇이 정하고 호스트가 따라간다** (아키텍처 2절)."""
     b = _behavior(clock, cfg)
     b.note_robot_latch(True)
     b.event(Event.ONBOARD_FAILSAFE, now_ms=clock.ms)
@@ -94,7 +104,7 @@ def test_echoed_failsafe_state_does_not_lock_the_host(clock, cfg) -> None:
     `state="FAILSAFE"` 는 *우리가 알려준 것의 반향*일 수 있고 그것과 로봇 자신의
     판정을 구분할 수 없다. 반향을 근거로 잠그면 해제 수단이 사라진다.
 
-    래치는 반향되지 않으므로 이 함정을 피한다 (PROTOCOL 2절).
+    래치는 반향되지 않으므로 이 함정을 피한다 (PROTOCOL 5절).
     """
     b = _behavior(clock, cfg)
     b.event(Event.START_PATROL, now_ms=clock.ms)
@@ -148,6 +158,19 @@ def test_patrol_timer_opens_a_scan(clock, cfg) -> None:
     assert b.state == "PATROL", "아직 이르다"
     b.tick(clock.advance(100))
     assert b.state == "SCAN"
+
+
+def test_disabled_patrol_scan_never_opens_a_scan(clock, cfg) -> None:
+    """`fsm.patrol_scan_enabled: false` 면 순찰 중 주기 스캔을 걸지 않는다 — 시연 기체는
+    정지점에서 검사하므로 걷는 도중 멈추지 않는다."""
+    config = deepcopy(cfg)
+    config["fsm"]["patrol_scan_enabled"] = False
+    b = _behavior(clock, config)
+    b.event(Event.START_PATROL, now_ms=clock.ms)
+    interval = int(config["fsm"]["patrol_scan_interval_s"]) * 1000
+    for _ in range(5):
+        b.tick(clock.advance(interval))
+    assert b.state == "PATROL", "꺼 둔 순찰 스캔이 열렸다"
 
 
 def test_scan_timer_returns_to_patrol(clock, cfg) -> None:

@@ -4,7 +4,7 @@
 
 ⚠️ *(2026-09-28 현황)* 이 기록의 `ppe-v3` 이후로 이어진 후보 v12~v23b 도 XIAO 실측에서
 기각됐다. 다음 모델은 `person_down` 을 빼고 4클래스로 다시 학습한다 — 상세는
-`docs/PPE_ACCEPTANCE.md` 와 `config/config.yaml` `vision.ppe`.
+`docs/evidence/PPE_ACCEPTANCE.md` 와 `config/config.yaml` `vision.ppe`.
 
 ---
 

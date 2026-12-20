@@ -15,7 +15,7 @@ ROS2는 지도와 위치만 계산한다. 경로계획·구역 선택·보행 �
 Python 호스트와 MechDog 펌웨어가 맡는다. 컨테이너에는 스캔·오도메트리 링크 디코더와
 지도 자세 반환 브리지만 둔다.
 `odom → base_link`는 본 런타임(`python -m host.runtime --lidar-device ...`) 또는
-`tools/ops/patrol_run.py`가 보내는 ODOM 전문(`docs/PROTOCOL_LIDAR.md`
+`tools/ops/patrol_run.py`가 보내는 ODOM 전문(`docs/PROTOCOL.md`
 8절)으로 `odom_bridge`가 발행한다. 실측 오차(정지·직진·선회 3회)와 마스트 값은 아직
 없으므로, 아래 명령은 **토픽·tf 경로까지의 사전 검증**이다. 항등 오도메트리로 지도 합격을 꾸미지 않는다.
 

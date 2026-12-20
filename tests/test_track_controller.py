@@ -100,6 +100,30 @@ def test_factory_tracks_only_while_a_fall_is_suspected(cfg: dict) -> None:
     assert events == [Event.TARGET_OFF_CENTER]
 
 
+@pytest.mark.usefixtures("unlock_modes")
+def test_fall_suspect_approach_uses_its_own_stop_distance(cfg: dict) -> None:
+    """정지선은 목적별로 따로 읽는다 — 일반 추종은 `fsm.track_stop_dist_cm`, 쓰러짐 의심
+    접근은 `fsm.fall_track_stop_dist_cm` 이다 (ADR-15 예외). 두 값 사이의 거리에서는
+    쓰러짐 의심 접근만 멈추고 일반 추종은 계속 걸어 다가간다."""
+    config = deepcopy(cfg)
+    config["fsm"]["track_stop_dist_cm"] = 40
+    config["fsm"]["fall_track_stop_dist_cm"] = 150
+    between = 100.0
+    centred = _frame(WIDTH / 2, height=10.0)  # 박스 높이로는 정지선에 닿지 않는다
+
+    guard, _, guard_seq = _controller(config, mode="guard")
+    guard.note_distance(between)
+    guard.track(centred, T0)
+    step, _angle, _now = guard_seq.notes[-1]
+    assert step > 0.0, "일반 추종이 쓰러짐 접근의 정지선에서 멈췄다"
+
+    falling, _, fall_seq = _controller(config, mode="factory", suspected=True)
+    falling.note_distance(between)
+    falling.track(centred, T0)
+    step, _angle, _now = fall_seq.notes[-1]
+    assert step == 0.0, "쓰러짐 의심 접근이 자기 정지선을 지나 다가갔다"
+
+
 def test_unusable_deadzone_is_logged_once(cfg: dict, caplog: pytest.LogCaptureFixture) -> None:
     """데드존이 화면 반폭 이상이면 프레임을 버리고 `track_unusable` 을 한 번만 남긴다."""
     config = deepcopy(cfg)

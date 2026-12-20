@@ -454,7 +454,7 @@ git ls-files -z firmware/mechdog_motion | xargs -0 cp --parents -t <빈 폴더>
 
 그래서 로봇 경유 음성 중계(WBS 4.7.9)는 불가하고, 말하기는 MP3 모듈이 TF 카드에
 미리 넣어 둔 문장 트랙을 재생한다([ADR-38](../../docs/DECISIONS.md#adr-38),
-[측정](../../docs/measurements/2026-09-23-bridge-transparency.md)). 벤더 SDK 의 `MP3Sensor` 는
+[측정](../../docs/evidence/measurements/2026-09-23-bridge-transparency.md)). 벤더 SDK 의 `MP3Sensor` 는
 쓰지 않는다 — 위 규칙대로 부르지 않고, 예제 코드도 저장소에 넣지 않는다([ADR-20](../../docs/DECISIONS.md)).
 MP3 드라이버는 **자체 코드로 센서 HAL 의 버스를 거친다**(WBS 4.7.20 · 2026-09-24 **실기 확인**).
 센서 HAL 의 `writeMp3Volume`·`writeMp3Track` 이 I²C 버스 잠금을 지켜 쓰고, `src/mp3_player.h` 가 «언제

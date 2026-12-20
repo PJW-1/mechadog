@@ -14,7 +14,7 @@ class MotionHal {
   bool begin();
   void move(float step_mm, float angle_deg);
   void stop();
-  bool actuators_enabled() const;
+  static bool actuators_enabled();
 
   // Body attitude. `yaw` is intentionally absent: both leg joints lie in the
   // fore-aft plane, so body yaw is geometrically impossible (DR-11).

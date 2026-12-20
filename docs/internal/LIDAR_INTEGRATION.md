@@ -55,7 +55,7 @@
 | 항목 | 현재 상태 |
 | :--- | :--- |
 | `docker/ros2/` | `ros:jazzy` 이미지와 `slam_toolbox`·`rviz2` 설치, 모의 UDP의 `/scan` 도달까지 확인했다. 실물 UDP·RViz 화면 검수는 남았다 ([기동 가이드](../../docker/ros2/README.md)) |
-| `SCAN` → `LaserScan` 브리지 | 모의 부채꼴 데이터그램 조립·발행을 구현했다. 각도 방향·회전 속도·유효 범위는 실제 LD19로 재검증한다 ([PROTOCOL_LIDAR 6절](../PROTOCOL_LIDAR.md)) |
+| `SCAN` → `LaserScan` 브리지 | 모의 부채꼴 데이터그램 조립·발행을 구현했다. 각도 방향·회전 속도·유효 범위는 실제 LD19로 재검증한다 ([PROTOCOL 8절](../PROTOCOL.md#8-lidar-링크)) |
 | tf `odom` → `base_link` 및 Python 순찰기 연결 | **미구현.** `mechdog-01`·`02` 보행 실측값은 있지만 명령 적분은 이동 중 예측값일 뿐이다. 10Hz 오도메트리로 이동 중 위치를 갱신하고 정지 스캔으로 드리프트를 보정해야 한다. 스캔 전용 위치 갱신으로는 500ms `LOST` 기준을 만족하지 못한다 (WBS 5.4.3~5.4.4) |
 
 ---

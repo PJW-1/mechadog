@@ -217,7 +217,7 @@ def test_map_pose_port_is_reserved_for_ros2_return() -> None:
 
 
 def test_simulation_runs_even_when_track_is_none(lidar_config: dict) -> None:
-    """⚠️ Phase 1 표준 구성에는 LiDAR 가 없다 (CONTRIBUTING 1절).
+    """⚠️ Phase 1 표준 구성에는 LiDAR 가 없다 (CONTRIBUTING 2절 검수 기준기 · `config/devices/ref.yaml.example`).
 
     그래도 알고리즘 검증은 막지 않는다 — 막으면 Phase 1 기간 내내 개발을
     못 한다.

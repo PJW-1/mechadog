@@ -122,7 +122,7 @@ def main() -> None:
                 self.last_published is None or time.monotonic() - self.last_published > self.stall_s
             )
             if idle and not self.stalled:
-                # 엣지에서 한 번만 남긴다 (ENGINEERING_GUIDE 1.3).
+                # 엣지에서 한 번만 남긴다 (CONTRIBUTING 4절).
                 self.stalled = True
                 self.get_logger().warning("유효한 ODOM 이 끊겼다 — odom->base_link 발행 중단")
 

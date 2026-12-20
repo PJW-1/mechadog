@@ -1,4 +1,4 @@
-"""행동 상태 머신 — 전이표 13상태 (아키텍처 3절).
+"""행동 상태 머신 — 전이표 13상태 (아키텍처 5.2).
 
 전이는 데이터(표)이고 엔진은 그 표만 본다 — 엔진 본문에는 상태 이름이 없다. 상태나
 전이를 추가할 때 엔진은 손대지 않는다 (ADR-14).
@@ -17,7 +17,7 @@
 막는다(`LATCH_GUARDED`) — 자동 복귀는 없다 (ADR-21).
 
 전이표에 없는 것 — 명령 타임아웃 600ms(온보드 Tier 1)와 `ALERT` 에서의 PPE 위반(단계
-축 `behavior/escalation.py` 소관)이다 (아키텍처 3절).
+축 `behavior/escalation.py` 소관)이다 (아키텍처 5.2).
 """
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ class Transition:
     dst: str
 
 
-#: 전이표. 아키텍처 3절의 표와 일치해야 하며 `tests/test_fsm.py` 가 상태 이름을
+#: 전이표. 아키텍처 5.2의 표와 일치해야 하며 `tests/test_fsm.py` 가 상태 이름을
 #: `protocol.FSM_STATES` 와 대조한다.
 TRANSITIONS: tuple[Transition, ...] = (
     # ── 순찰 루프 ──
@@ -153,18 +153,25 @@ class StateTimer:
     """상태에 머문 시간이 임계를 넘으면 사건을 낸다.
 
     `path` 는 `config.yaml` 의 값 경로이고 `unit_ms` 는 그 값의 단위다 (`_s` 키는 1000).
+    `switch` 는 이 타이머를 켜고 끄는 bool 설정 경로다. 꺼져 있으면 타이머를 걸지 않는다.
     """
 
     state: str
     event: Event
     path: tuple[str, ...]
     unit_ms: int = 1000
+    switch: tuple[str, ...] | None = None
 
 
-#: 상태 체류 타이머 표. 온보드 Tier 1 의 시간(명령 타임아웃 등)은 두지 않는다 (아키텍처 1.2).
+#: 상태 체류 타이머 표. 온보드 Tier 1 의 시간(명령 타임아웃 등)은 두지 않는다 (아키텍처 2절).
 #: 대상 상실 5초는 체류 시간이 아니라 마지막 검출 이후 시간이므로 `note_target()` 이 잰다.
 TIMERS: tuple[StateTimer, ...] = (
-    StateTimer("PATROL", Event.SCAN_DUE, ("fsm", "patrol_scan_interval_s")),
+    StateTimer(
+        "PATROL",
+        Event.SCAN_DUE,
+        ("fsm", "patrol_scan_interval_s"),
+        switch=("fsm", "patrol_scan_enabled"),
+    ),
     StateTimer("SCAN", Event.SCAN_DONE, ("fsm", "scan_duration_s")),
     StateTimer("AUTH_WAIT", Event.AUTH_FAILED, ("auth", "timeout_s")),
 )
@@ -493,6 +500,14 @@ class Behavior:
         return self._commander.tick(now_ms)
 
 
+def _switch_on(config: Mapping[str, Any], path: tuple[str, ...]) -> bool:
+    """설정 경로의 bool 스위치를 꺼낸다. 빠진 키는 `KeyError` 로 올린다(기본값 없음)."""
+    node: Any = config
+    for key in path:
+        node = node[key]
+    return node is True
+
+
 def _lookup(config: Mapping[str, Any], path: tuple[str, ...]) -> int:
     """설정 경로를 따라가 정수를 꺼낸다. 빠진 키는 `KeyError` 로 올린다(기본값 없음)."""
     node: Any = config
@@ -512,6 +527,8 @@ def behavior_from_config(
     """
     timers: dict[str, tuple[Event, int]] = {}
     for timer in TIMERS:
+        if timer.switch is not None and not _switch_on(config, timer.switch):
+            continue
         timers[timer.state] = (timer.event, _lookup(config, timer.path) * timer.unit_ms)
     return Behavior(
         commander,

@@ -148,7 +148,7 @@ class SensorHal {
   SensorSnapshot snapshot(uint32_t now_ms) const;
   // Separate 1 Hz diagnostic copy; do not burden the normal sensor snapshot.
   // False means disabled/not published/contended, never zero-cost execution.
-  bool performance_snapshot(SensorPerformanceSnapshot& out) const;
+  static bool performance_snapshot(SensorPerformanceSnapshot& out);
   static bool enabled() { return MECHADOG_ENABLE_SENSORS != 0; }
 };
 

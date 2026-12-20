@@ -4,7 +4,7 @@
 > **기체마다 방향도 크기도 다르다** — `mechdog-02` 는 직진 편향이 아예 반대쪽이다.
 > **복사 금지**([CONTRIBUTING 6절](../../../CONTRIBUTING.md)).
 
-**해석·절차·정정 경위는 [docs/measurements/2026-09-18-turn-rate-curve.md](../../../docs/measurements/2026-09-18-turn-rate-curve.md) 에 있다.**
+**해석·절차·정정 경위는 [docs/evidence/measurements/2026-09-18-turn-rate-curve.md](../../../docs/evidence/measurements/2026-09-18-turn-rate-curve.md) 에 있다.**
 여기는 원자료와 조건만 남긴다.
 
 | 항목 | 값 |

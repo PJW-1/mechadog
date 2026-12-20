@@ -1,6 +1,6 @@
 """LiDAR 링크 규약 검증 — 골든 픽스처로 규칙 ①~⑥ 을 확인한다.
 
-정본은 문서가 아니라 **픽스처**다 (PROTOCOL.md 6절과 같은 원칙).
+정본은 문서가 아니라 **픽스처**다 (PROTOCOL.md 10절과 같은 원칙).
 
   · tests/fixtures/lidar_samples.jsonl  — 유효 스캔 정본 (경계값 포함)
   · tests/fixtures/lidar_invalid.jsonl  — 폐기·부분수락 대상 + 기대 동작

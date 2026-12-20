@@ -62,7 +62,7 @@ def test_commands_ignored_needs_a_sustained_stale_age(caplog: pytest.LogCaptureF
     assert _events(caplog) == [
         (
             "commands_ignored",
-            {"last_cmd_age_ms": 9000, "hint": "세션 개시 실패 가능 (PROTOCOL 4절)"},
+            {"last_cmd_age_ms": 9000, "hint": "세션 개시 실패 가능 (PROTOCOL 2절)"},
         )
     ]
 

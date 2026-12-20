@@ -92,7 +92,7 @@ class TelemetryWatch:
             LOG.warning(
                 "commands_ignored",
                 last_cmd_age_ms=age_ms,
-                hint="세션 개시 실패 가능 (PROTOCOL 4절)",
+                hint="세션 개시 실패 가능 (PROTOCOL 2절)",
             )
 
     def watch_track_blocked(self, reading: Any, now_ms: int) -> None:

@@ -1,4 +1,4 @@
-"""전이표 13상태 검증 (WBS 3.4.1 · 아키텍처 3절).
+"""전이표 13상태 검증 (WBS 3.4.1 · 아키텍처 5.2).
 
 전이가 테이블이므로 **표를 전수로 돌려볼 수 있다.** 분기문으로 흩어놓으면
 "어떤 조합이 남았는지" 를 세는 것 자체가 불가능해진다.
@@ -72,7 +72,7 @@ def test_code_table_matches_the_architecture_document() -> None:
     """
     doc = ROOT / "docs" / "ARCHITECTURE.md"
     body = doc.read_text(encoding="utf-8")
-    table = body[body.index("## 3. 행동 상태 전이표") : body.index("### 3.1 대응 에스컬레이션")]
+    table = body[body.index("### 5.2 행동 상태 전이표") : body.index("### 5.3 대응 에스컬레이션")]
 
     documented: set[tuple[str, str]] = set()
     for line in table.splitlines():
@@ -117,7 +117,7 @@ def test_no_state_is_a_dead_end() -> None:
     안전 전이(`ANY` → `FAILSAFE`)는 어느 상태에나 있으므로 그것만으로는 판정할 수
     없다. **자기 상태에서 출발하는 명시적 전이**가 하나라도 있어야 한다.
 
-    이 시험이 실제로 문서의 구멍 셋을 잡아냈다 — 아키텍처 3절 전이표에
+    이 시험이 실제로 문서의 구멍 셋을 잡아냈다 — 아키텍처 5.2 전이표에
     `MANUAL`·`LOST`·`HAZARD_SCAN` 에서 나가는 행이 없었다.
     """
     for state in DIRECTIVES:

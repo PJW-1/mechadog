@@ -305,7 +305,7 @@ def test_corrupt_telemetry_is_rejected_by_the_host(config: dict) -> None:
 
 
 def test_reports_only_states_the_robot_can_know(config: dict) -> None:
-    """FSM 은 호스트에 있다 (아키텍처 3절). 로봇이 낼 수 있는 상태는 셋뿐이다.
+    """FSM 은 호스트에 있다 (아키텍처 5.2). 로봇이 낼 수 있는 상태는 셋뿐이다.
 
     나머지 5종을 실으려면 호스트가 상태를 내려보내야 한다 — 규약의 열린 구멍.
     """
@@ -660,7 +660,7 @@ def test_host_state_survives_subsequent_commands(config: dict) -> None:
 
 
 def test_tier1_overrides_host_state(config: dict) -> None:
-    """⚠️ **호스트가 뭐라 하든 온보드 안전 판정이 우선한다** (아키텍처 1.2 불변 규칙).
+    """⚠️ **호스트가 뭐라 하든 온보드 안전 판정이 우선한다** (아키텍처 2절 불변 규칙).
 
     이 순서가 뒤집히면 Tier 1 이 Tier 2 에 종속되어 계층 구조의 의미가 사라진다.
     """

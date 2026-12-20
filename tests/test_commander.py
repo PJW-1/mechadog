@@ -25,7 +25,7 @@ def test_sends_even_when_nothing_changed(clock: FakeClock) -> None:
     """**변화가 없어도 매 주기 보낸다.** 이것이 이 모듈의 존재 이유다.
 
     수신측 300ms 타임아웃을 갱신하는 것이 곧 하트비트이므로, 조용해지면
-    로봇이 스스로 멈춘다 (PROTOCOL.md 1절).
+    로봇이 스스로 멈춘다 (PROTOCOL.md 2절).
     """
     c = make(clock)
     c.drive(step=40, angle=0)

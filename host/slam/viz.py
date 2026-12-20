@@ -154,7 +154,7 @@ class PatrolView:
             pose[1] + 0.3 * math.sin(pose[2]),
         )
         # **내려보내는 `STATE` 를 제목에 찍는다** — 텔레메트리로 되돌아오는
-        # 값과 대조할 것이 화면에 있어야 인식 불일치가 보인다 (PROTOCOL 2절).
+        # 값과 대조할 것이 화면에 있어야 인식 불일치가 보인다 (PROTOCOL 5절).
         self._ax.set_title(f"Patrol — STATE={fsm_state} / target={target or '-'}")
         self._fig.canvas.draw_idle()
         self._plt.pause(0.001)

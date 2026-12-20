@@ -1,7 +1,7 @@
-"""대응 에스컬레이션 단계 L0~L3 · F (WBS 3.8.3 · 아키텍처 3.1).
+"""대응 에스컬레이션 단계 L0~L3 · F (WBS 3.8.3 · 아키텍처 5.3).
 
 FSM 상태(«무엇을 하는가»)와 직교하는 «얼마나 강하게 대응하는가» 축이다. 단계 표는
-아키텍처 3.1 과 일치해야 하며 임계는 전부 `config.yaml` 에서 읽는다.
+아키텍처 5.3 과 일치해야 하며 임계는 전부 `config.yaml` 에서 읽는다.
 
     단계  진입                                해제
     L0   정상                                —
@@ -54,7 +54,7 @@ class Level(Enum):
 
 _RANK: dict[Level, int] = {Level.L0: 0, Level.L1: 1, Level.L2: 2, Level.L3: 3, Level.F: 4}
 
-#: 사람이 확인해야만 풀리는 단계 (아키텍처 3.1).
+#: 사람이 확인해야만 풀리는 단계 (아키텍처 5.3).
 LATCHED: frozenset[Level] = frozenset({Level.L3, Level.F})
 
 #: `config.yaml` 의 `escalation.led` 키. 단계와 설정을 잇는 유일한 지점이다.
@@ -66,7 +66,7 @@ LED_KEYS: dict[Level, str] = {
     Level.F: "failsafe",
 }
 
-#: 사건 → 올릴 단계 (아키텍처 3.1 진입 조건). `fsm` 순환 import 를 피해 사건 이름 문자열로 둔다.
+#: 사건 → 올릴 단계 (아키텍처 5.3 진입 조건). `fsm` 순환 import 를 피해 사건 이름 문자열로 둔다.
 RAISED_BY: dict[str, Level] = {
     # ── L3 경보 ──
     "AUTH_FAILED": Level.L3,  # 2회 실패 또는 30초 무응답 (FR-10.3)
@@ -84,7 +84,7 @@ WARNED_BY: frozenset[str] = frozenset({"PPE_VIOLATION"})
 #: 인증 성공으로 보는 사건. L2 만 L0 으로 내린다 (FR-10 · `note_authenticated`).
 AUTH_CLEARS: frozenset[str] = frozenset({"AUTH_OK"})
 
-#: F 해제로 보는 사건 — 로봇이 래치를 실제로 풀었다는 확인이다 (PROTOCOL 2절 · ADR-21).
+#: F 해제로 보는 사건 — 로봇이 래치를 실제로 풀었다는 확인이다 (PROTOCOL 4절 · ADR-21).
 FAILSAFE_CLEARS: frozenset[str] = frozenset({"RESET_CONFIRMED"})
 
 

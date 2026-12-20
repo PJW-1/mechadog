@@ -375,7 +375,7 @@ void pollEyeLed() {
   const uint32_t now = millis();
   EyeColor want = g_eye_commanded;
   bool blink = g_eye_blink_hz > 0.0f;
-  // 래치 중에는 온보드가 흰색으로 덮고 점멸도 하지 않는다 — 아키텍처 3.1 표에서
+  // 래치 중에는 온보드가 흰색으로 덮고 점멸도 하지 않는다 — 아키텍처 5.3 표에서
   // 점멸은 L3 경보에만 붙는다. 페일세이프는 «켜져 있음» 으로 보여야 한다.
   if (g_motion_state.safe_latched) {
     want = kEyeWhite;

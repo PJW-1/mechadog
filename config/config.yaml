@@ -59,7 +59,7 @@ network:
   cmd_rate_hz: 10       # FR-5.1 — 변화 없어도 고정 송신
   telemetry_rate_hz: 10 # FR-1.4
 
-safety:                 # Tier 1 — 온보드에서만 판정 (아키텍처 1.2 불변 규칙)
+safety:                 # Tier 1 — 온보드에서만 판정 (아키텍처 2절 불변 규칙)
   cmd_timeout_ms: 600         # FR-1.3
   link_loss_failsafe_ms: 3000 # FR-1.5
   obstacle_stop_cm: 7         # FR-2.2 — 2026-10-06 25→7 (펌웨어 kObstacleStopCm 와 같은 값). LiDAR 정지가 먼저다
@@ -97,7 +97,7 @@ actions:
     0: stand_four_legs   # 기본 자세 복귀 (FR-9.2.3 `posture.return_before_move`)
     1: sit_dowm          # 앉기 — `posture.escalation_steps` 의 `sit`.
                          # 벤더 오타 그대로다. 고쳐 적으면 못 찾는다
-    2: go_prone          # 엎드림 — `FAILSAFE` 안정 자세 (아키텍처 3.1 `F` 행)
+    2: go_prone          # 엎드림 — `FAILSAFE` 안정 자세 (아키텍처 5.3 `F` 행)
 
 # ══════════════════════════════════════════════════════════════
 #  운용 모드 (FR-11 · ADR-33 · WBS 3.4.4)
@@ -114,9 +114,12 @@ mission:
 
 fsm:
   hold_on_latched_alarm: false  # 래치 L3 동안 정지, 관제 경보 확인 뒤 재개
+  # 순찰 중 주기 스캔을 켜고 끄는 스위치다. 끄면 `SCAN_DUE` 타이머를 걸지 않는다
+  # (`host/behavior/fsm.py` 의 `behavior_from_config`). 주기는 아래 값이다.
+  patrol_scan_enabled: true
   patrol_scan_interval_s: 10  # FR-2.4
   scan_duration_s: 3
-  # 부호 주의 — 양수 pitch 는 앞이 «내려간다» (PROTOCOL 2절 · ROS REP-103). 그래서 «고개를
+  # 부호 주의 — 양수 pitch 는 앞이 «내려간다» (PROTOCOL 3절 · ROS REP-103). 그래서 «고개를
   # 드는» 자세는 음수이고, 설정 검증이 0 이상을 거부한다.
   scan_pitch_deg: -15         # 스캔은 위를 훑는다. yaw는 불가 — ADR-11
   alert_pitch_deg: -15        # FR-3.3 — 경계 자세는 «고개를 든다» = 음수
@@ -137,6 +140,9 @@ fsm:
   # 박스가 459px 에 못 닿는 사람(웅크림·앉음)도 세운다. 둘 중 먼저 닿는 쪽이 정지선이다
   # (ADR-40). 온보드 반사 정지(7cm · 2026-10-06 에 25cm 에서 개정)보다 앞에 둔다 — 그쪽은 추종을 끊는 안전 정지다.
   track_stop_dist_cm: 40
+  # 쓰러짐 의심 접근의 초음파 정지선이다. 일반 추종(`track_stop_dist_cm`)과 따로 둔다 —
+  # 누운 사람은 가까이 가면 화면 밖으로 나가므로 더 먼 곳에서 멈출 수 있어야 한다 (ADR-15 예외).
+  fall_track_stop_dist_cm: 40
   # ── 제자리 회전 (ADR-40) ─────────────────────────────────────
   # 정지선에서는 제자리에서 돌아 중앙을 맞춘 뒤 고개를 든다. 정지선 전이라도 편차가
   # `split` 을 넘으면 먼저 제자리에서 돈다. 각은 두 단계뿐이다 (ADR-40 결정 4 · 근거).
@@ -153,11 +159,15 @@ fsm:
   # ── 공장 쓰러짐 의심 → 확정 (ADR-42 결정 2 · ADR-47 결정 6 · WBS 4.8.3) ──
   # 누움 후보나 VLM `person_down` «예» 한 번이면 의심(L1)이다. 확정(L3)은 YOLOX 누움이 정지
   # `vision.fallen.confirm_ms` 를 채운 같은 프레임을 VLM 에 물어 «예» 일 때다(ADR-47).
-  # ⚠️ 2026-10-07 부터 코드가 읽지 않는다 — 의심 뒤 «예» 누적 확정(ADR-42)을 ADR-47 이 대체했다.
-  fall_confirm_vlm_yes: 2
-  # 의심 중 센 «예» 끼리(의심에 들게 한 «예» 포함) 건 프레임이 이만큼 떨어져야 다음 «예» 로 센다.
-  # 그 횟수는 로그(`fall_suspect_timeout` 의 `vlm_yes`)에만 남고 확정에는 쓰지 않는다.
+  # 의심 중 «예» 는 앞서 센 «예» — 없으면 의심에 들게 한 «예» — 를 건 프레임과 이만큼 떨어져야
+  # 센다. 의심에 들게 한 «예» 는 간격의 기준일 뿐 세지 않는다. 사이에 «아니오» 가 와도 센 것은
+  # 이어진다. 그 횟수는 로그(`fall_suspect_timeout` 의 `vlm_yes`)에 남고, 확정에는 쓰지 않으며
+  # 아래 «확인 필요» 기준(`fall_review_vlm_yes`)에만 쓴다.
   fall_confirm_gap_ms: 1000
+  # 확정하지 못한 채 `fall_suspect_timeout_ms` 가 지났을 때, 위 규칙으로 센 «예» 가 이 횟수 이상이면
+  # 마지막 «예» 판독의 프레임으로 `fall_review_required`(관제 «쓰러짐 확인 필요»)를 남기고 순찰로
+  # 돌아간다. L3 는 올리지 않는다 — 종횡비 규칙이 서지 않는 세로 누움을 관제가 보게 한다 (ADR-47).
+  fall_review_vlm_yes: 2
   # 이 시간 안에 확정하지 못하면 파란 눈으로 순찰에 돌아간다. 대상 상실(5초)은
   # `target_lost_timeout_s` 가 그대로 정한다.
   fall_suspect_timeout_ms: 20000
@@ -221,7 +231,7 @@ vision:
     #      디코드된 모델을 넣으면 좌표가 두 번 변환돼 박스가 엉뚱한 곳에 찍힌다.
     #
     # ⚠️ 아래 수치는 공개 사진 기준이며 확정값이 아니다. FR-9 판정은 XIAO 실기로 한다.
-    #      Roboflow test AP50 0.858 · Mendeley test AP50 0.966 (`docs/PPE_ACCEPTANCE.md`)
+    #      Roboflow test AP50 0.858 · Mendeley test AP50 0.966 (`docs/evidence/PPE_ACCEPTANCE.md`)
     #      운용 경로 목업에서 정상 착용자 → 위반 2/108 (이전 후보 v23b 7/108)
     #      v5: 같은 시험셋 AP50 0.853 → 0.818 (−0.035, 정면 공개 사진에서 일부 손실 —
     #      로봇은 아래에서 올려다보므로 감수) · 하단각도 검증 58장 착용자 → 적합 43 → 58,
@@ -382,7 +392,7 @@ localization:           # Track A(LiDAR) 확정 — OI-9 닫힘 (docs/DECISIONS.
   pose_timeout_ms: 500        # FR-6.6 — 초과 시 STATE_LOST
 
 # ══════════════════════════════════════════════════════════════
-#  에스컬레이션 (아키텍처 3.1) — FSM 상태와 직교하는 대응 강도 축
+#  에스컬레이션 (아키텍처 5.3) — FSM 상태와 직교하는 대응 강도 축
 # ══════════════════════════════════════════════════════════════
 escalation:
   l1_to_l2_hold_s: 10          # L1 관찰이 이만큼 지속되고 미인증이면 L2
@@ -523,7 +533,7 @@ logging:                # NFR-3④
 # ══════════════════════════════════════════════════════════════
 #  LiDAR 측위 · 매핑 · 구역 순찰 (FR-6 · FR-7 · Phase 2 · ADR-18)
 #
-#  단위는 **규약과 같다** — mm · deg · ms (PROTOCOL.md 2절). 내부 계산의
+#  단위는 **규약과 같다** — mm · deg · ms (PROTOCOL.md 3절). 내부 계산의
 #  m · rad 로는 `host/common/units.py` 가 경계에서 한 번만 바꾼다.
 #
 #  여기에는 다른 절에 없는 값만 둔다. 아래는 그대로 읽어 쓴다:
@@ -710,7 +720,7 @@ lidar:
 
   # ── 오도메트리 전달 (WBS 5.4.3 · 호스트 → ROS2 컨테이너 `odom_bridge`) ──
   # 런타임(`--lidar-device`)과 `tools/ops/patrol_run.py` 가 보낸 명령 × `gait_calibration` + IMU yaw 변화량으로 만든
-  # `odom` 자세를 ODOM 전문(docs/PROTOCOL_LIDAR.md 8절)으로 보낸다. 5201(스캔)·
+  # `odom` 자세를 ODOM 전문(docs/PROTOCOL.md 8절)으로 보낸다. 5201(스캔)·
   # 5202(`lidar_live_map` 자세 입력)·5203(스캔 복사 전달)과 **다른 포트**여야 한다.
   odom_host: 127.0.0.1
   odom_port: 5204
@@ -748,7 +758,7 @@ lidar:
 #  자막으로도 낸다. 로봇 스피커(MP3 모듈, escalation.sound)와는 다른 경로다(ADR-38).
 #
 #  Piper 는 `pip install --no-deps piper-tts==1.8.0 pathvalidate` 로 따로 깐다 — 의존성을
-#  끌어오면 onnxruntime 이 DirectML 판을 가린다 (`requirements.txt` · CONTRIBUTING 8절).
+#  끌어오면 onnxruntime 이 DirectML 판을 가린다 (`requirements.txt` · CONTRIBUTING 7절).
 # ══════════════════════════════════════════════════════════════
 broadcast:
   # 켜 둔다 — Piper·모델이 없는 PC 에서는 `broadcast_disabled` 경고 한 번을 남기고
