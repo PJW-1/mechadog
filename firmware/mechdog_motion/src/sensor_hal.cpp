@@ -598,7 +598,7 @@ bool SensorHal::begin() {
 }
 
 #if MECHADOG_ENABLE_SENSORS
-bool SensorHal::performance_snapshot(SensorPerformanceSnapshot& out) const {
+bool SensorHal::performance_snapshot(SensorPerformanceSnapshot& out) {
   if (g_performance_mutex == nullptr || xSemaphoreTake(g_performance_mutex, 0) != pdTRUE) {
     return false;
   }
@@ -608,7 +608,7 @@ bool SensorHal::performance_snapshot(SensorPerformanceSnapshot& out) const {
   return available;
 }
 #else
-bool SensorHal::performance_snapshot(SensorPerformanceSnapshot&) const {
+bool SensorHal::performance_snapshot(SensorPerformanceSnapshot&) {
   return false;
 }
 #endif
