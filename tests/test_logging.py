@@ -1,4 +1,4 @@
-"""JSON Lines 로거 검증 (WBS 4.4.2 · NFR-3④ · ENGINEERING_GUIDE 1절).
+"""JSON Lines 로거 검증 (WBS 4.4.2 · NFR-3④ · CONTRIBUTING 4절).
 
 **통신 규약과 같은 방식이다.** 골든 픽스처를 정본으로 두고 코드가 그것을 물린다 —
 문서에 *"컨텍스트를 넣으세요"* 라고 적는 것으로는 반드시 빠지기 때문이다.
@@ -50,7 +50,7 @@ def read(path: Path) -> list[dict]:
 
 # ── 골든 픽스처 (정본) ───────────────────────────────────────
 def test_required_context_is_exactly_six_fields() -> None:
-    """**6개다** (ENGINEERING_GUIDE 1.1). 늘거나 줄면 픽스처부터 고쳐야 한다."""
+    """**6개다** (CONTRIBUTING 4절). 늘거나 줄면 픽스처부터 고쳐야 한다."""
     assert set(REQUIRED_FIELDS) == {"ts", "level", "device_id", "seq", "state", "escalation"}
 
 

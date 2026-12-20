@@ -72,7 +72,7 @@ class Tap:
 
     def ingest(self, msg: dict, at: float) -> None:
         """레코드 하나를 받아들인다. **소켓과 분리해 둔 이유는 판정이 여기 있기
-        때문이다** — 재부팅 횟수를 세는 것이 이 도구의 전부다 (CONTRIBUTING 5.2
+        때문이다** — 재부팅 횟수를 세는 것이 이 도구의 전부다 (CONTRIBUTING 5절
         HAL 분리)."""
         msg["_at"] = at
         self.rows.append(msg)

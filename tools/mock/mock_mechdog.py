@@ -204,7 +204,7 @@ class _LastCommand:
 class MockRobot:
     """통신 상대방으로서의 로봇.
 
-    시각을 인자로 받는다 (ENGINEERING_GUIDE 2.1). 그래서 30초 뒤의 전도도,
+    시각을 인자로 받는다 (CONTRIBUTING 5절). 그래서 30초 뒤의 전도도,
     10분간의 방전도 pytest 안에서 즉시 검증된다 — 소켓도 대기도 없이.
     """
 
@@ -391,11 +391,11 @@ class MockRobot:
     def state(self, now_ms: int) -> str:
         """**Tier 1 판정이 먼저, 그 다음이 호스트가 알려준 상태다.**
 
-        FSM 은 Host PC 에서 돈다 (아키텍처 3절). 로봇이 스스로 내는 것은 셋뿐이고
+        FSM 은 Host PC 에서 돈다 (아키텍처 5.2). 로봇이 스스로 내는 것은 셋뿐이고
         (`FAILSAFE`·`AVOID`, 그리고 해제 뒤의 `IDLE`), 나머지는 호스트가 `STATE` 명령으로
         알려준 것을 받아적어 되돌려준다.
 
-        **순서가 규약이다** (아키텍처 1.2 불변 규칙) — 호스트가 `PATROL` 이라고 해도
+        **순서가 규약이다** (아키텍처 2절 불변 규칙) — 호스트가 `PATROL` 이라고 해도
         로봇이 전도를 감지했으면 `FAILSAFE` 를 보고한다. 온보드 안전 판정이 호스트의
         인식에 굴복하면 Tier 1 이 Tier 2 에 종속되어 이 구조의 의미가 사라진다.
         """
@@ -462,7 +462,7 @@ class MockRobot:
 
 @dataclass
 class _LogState:
-    """엣지 트리거 로깅용. 값이 **변할 때만** 찍는다 (ENGINEERING_GUIDE 1.3).
+    """엣지 트리거 로깅용. 값이 **변할 때만** 찍는다 (CONTRIBUTING 4절).
 
     10Hz × 10분이면 6,000줄이다. 매 명령을 찍으면 정작 중요한 전이가 묻힌다.
     """

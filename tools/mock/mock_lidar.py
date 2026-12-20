@@ -11,7 +11,7 @@ LD19 가 확정됐지만 이 목업은 센서 물리 성능이 아니라 UDP 규
     python tools/mock/mock_lidar.py --drop-rate 0.1 --corrupt-rate 0.05 --seed 42
 
 ⚠️ **이 목업은 규약 검증의 대상이지 근거가 아니다.** 여기서 만드는 전문이
-`docs/PROTOCOL_LIDAR.md` 와 어긋나면 목업이 틀린 것이다 — 픽스처
+`docs/PROTOCOL.md` 8절과 어긋나면 목업이 틀린 것이다 — 픽스처
 (`tests/fixtures/lidar_samples.jsonl`)가 둘 사이의 기준이다.
 """
 

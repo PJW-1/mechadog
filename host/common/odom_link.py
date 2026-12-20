@@ -1,6 +1,6 @@
 """오도메트리 전달 링크 — Host PC → ROS2 컨테이너 (UDP · WBS 5.4.3).
 
-**정본은 [docs/PROTOCOL_LIDAR.md](../../docs/PROTOCOL_LIDAR.md) 8절이다.**
+**정본은 [docs/PROTOCOL.md](../../docs/PROTOCOL.md#8-lidar-링크) 8절이다.**
 
 호스트의 `host/slam/odometry.py` 가 만든 `odom` 자세를 컨테이너의
 `docker/ros2/odom_bridge.py` 로 보내 `odom → base_link` tf 로 바꾼다. 로봇·중계

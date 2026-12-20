@@ -12,7 +12,7 @@ from enum import StrEnum
 class Event(StrEnum):
     """전이를 일으키는 입력 — «무엇이 일어났다» 이지 지시가 아니다.
 
-    `ONBOARD_FAILSAFE` 는 로봇이 이미 멈췄다는 보고다 (Tier 1 우선 · 아키텍처 1.2).
+    `ONBOARD_FAILSAFE` 는 로봇이 이미 멈췄다는 보고다 (Tier 1 우선 · 아키텍처 2절).
     """
 
     # ── 순찰 ──

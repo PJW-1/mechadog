@@ -5,7 +5,7 @@
     텔레메트리 소켓 ─▶ TelemetryReceiver ─────┘
 
 **소켓과 실시각을 만지는 곳은 이 파일 하나다.** 그 위의 컨트롤러는 바이트와
-시각만 받으므로 로봇도 LiDAR 도 없이 pytest 로 닫힌다 (ENGINEERING_GUIDE 2.1 ·
+시각만 받으므로 로봇도 LiDAR 도 없이 pytest 로 닫힌다 (CONTRIBUTING 5절 ·
 `host/runtime.py` 와 같은 구조).
 
 규약에서 이 루프가 반드시 지켜야 하는 것 넷 —
@@ -13,7 +13,7 @@
     ① **첫 전문은 `STOP` seq=1** 이다 (`commander.open_session()`). 아니면 로봇이
       이전 세션의 최대 seq 를 넘을 때까지 우리 명령을 **통째로 폐기한다.**
     ② **변화가 없어도 10Hz 로 계속 보낸다.** 그것이 곧 링크 신호이고 별도
-      하트비트가 없다 (PROTOCOL 1절).
+      하트비트가 없다 (PROTOCOL 2절).
     ③ `ESTOP` 은 **틱을 기다리지 않는다.** 즉시 보낸다.
     ④ `RESET_SAFE` 는 **사람이 확인했을 때만**, 그리고 보낸 뒤 텔레메트리의
       `state=IDLE` · `safety_latched=false` 로 해제를 확인한다.

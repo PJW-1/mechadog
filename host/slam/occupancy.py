@@ -9,7 +9,7 @@
 격자 경계에 닿으면 그 방향으로 늘린다(`expand`). 시연 공간의 치수를 모르는
 상태에서 매핑을 시작해야 하기 때문이다.
 
-저장 산출물은 `maps/` 로 간다(빌드 산출물이라 커밋하지 않는다 · 아키텍처 5절).
+저장 산출물은 `maps/` 로 간다(빌드 산출물이라 커밋하지 않는다 · 아키텍처 7절).
 """
 
 from __future__ import annotations
@@ -251,7 +251,7 @@ class OccupancyGrid:
             ring = _disk_dilate(occupied, k) & ~covered
             distance[ring] = k * res
             covered |= ring
-        field = np.exp(-(distance**2) / (2.0 * sigma_m * sigma_m)).astype(np.float32)
+        field: np.ndarray = np.exp(-(distance**2) / (2.0 * sigma_m * sigma_m)).astype(np.float32)
         field[~covered] = 0.0
         self._lf_cache = (fingerprint, field)
         return field

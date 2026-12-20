@@ -4,7 +4,7 @@ LD19 의 UART 스트림을 받아 한 바퀴 스캔을 조립하고, `SCAN` JSON
 Host PC 로 UDP 송신하는 **독립 중계 노드**다. MechDog 메인보드를 거치지 않는다
 (ADR-6 — 보행 제어 루프를 방해하지 않기 위해).
 
-- 정본 규약: `docs/PROTOCOL_LIDAR.md`
+- 정본 규약: `docs/PROTOCOL.md` 8절
 - 배선: `docs/internal/HARDWARE.md` — LD19 Tx → GPIO16 (UART2 RX, 230400 8N1),
   P5V → 5V, GND → GND, PWM 미연결(내부 제어 ~10Hz)
 - 대상 보드: ESP32-DevKitC (WROOM). FQBN `esp32:esp32:esp32`, core 2.0.12
@@ -37,7 +37,7 @@ JSON 이 된다. 그래서 펌웨어는 \~72점(≈1.1KB)씩 부채꼴 청크로
 재집계하므로 부분 회전도 그대로 받아들인다. `seq` 는 데이터그램마다
 단조 증가한다(= Scan ID).
 
-이 청크 송신의 정본은 `docs/PROTOCOL_LIDAR.md` 2절·확정 8번이다.
+이 청크 송신의 정본은 `docs/PROTOCOL.md` 8절 `SCAN` 이다.
 ROS2 브리지에서 회전 단위 재조립은 브리지 몫이다 (정본 6절).
 
 ## 빌드·플래시

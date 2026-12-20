@@ -40,12 +40,12 @@
 | 무엇 | 어디 |
 | :--- | :--- |
 | `ros:jazzy` + `slam_toolbox` + `rviz2` 컨테이너 | `docker/ros2/` (WBS 5.4.1) |
-| `SCAN` → `sensor_msgs/LaserScan` 브리지 | `docker/ros2/scan_bridge.py` · [PROTOCOL_LIDAR 6절](../../docs/PROTOCOL_LIDAR.md) |
+| `SCAN` → `sensor_msgs/LaserScan` 브리지 | `docker/ros2/scan_bridge.py` · [PROTOCOL 8절](../../docs/PROTOCOL.md#8-lidar-링크) |
 | tf `odom` → `base_link` | `host/slam/odometry.py` → `host/common/odom_link.py` → `docker/ros2/odom_bridge.py` (WBS 5.4.3) |
 
 ---
 
-단위는 전선 위 mm·deg·cm·ms(PROTOCOL.md 2절), 이 패키지 안 m·rad·s 이고 변환은
+단위는 전선 위 mm·deg·cm·ms(PROTOCOL.md 3절 · 8절), 이 패키지 안 m·rad·s 이고 변환은
 `host/common/units.py` 한 곳에서만 한다. `config.localization.track` 이 `lidar` 가 아니면
 실기 모드로 기동하지 않는다 (Phase 1 표준 구성에는 LiDAR 가 없다).
 """

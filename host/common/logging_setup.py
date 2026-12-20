@@ -1,4 +1,4 @@
-"""JSON Lines 로거 (WBS 4.4.2 · NFR-3④ · ENGINEERING_GUIDE 1절).
+"""JSON Lines 로거 (WBS 4.4.2 · NFR-3④ · CONTRIBUTING 4절).
 
 로그는 «왜 그때 그 판단을 했는가» 에 답해야 한다 — 규칙 기반 FSM 을 고른 근거다(ADR-14).
 
@@ -22,12 +22,12 @@ from typing import Any
 
 from host.common.config import repo_path
 
-#: 전 레코드 필수 컨텍스트 (ENGINEERING_GUIDE 1.1).
+#: 전 레코드 필수 컨텍스트 (CONTRIBUTING 4절).
 REQUIRED_FIELDS: frozenset[str] = frozenset(
     {"ts", "level", "device_id", "seq", "state", "escalation"}
 )
 
-#: 레벨 정책 (ENGINEERING_GUIDE 1.2). 파이썬의 `WARNING` 은 문서·픽스처대로 `WARN` 으로 적는다.
+#: 레벨 정책 (CONTRIBUTING 4절). 파이썬의 `WARNING` 은 문서·픽스처대로 `WARN` 으로 적는다.
 LEVELS: frozenset[str] = frozenset({"DEBUG", "INFO", "WARN", "ERROR"})
 
 _LEVEL_NAMES = {"WARNING": "WARN"}
@@ -36,7 +36,7 @@ _LEVEL_NAMES = {"WARNING": "WARN"}
 _LOGRECORD_KEYS: frozenset[str] = frozenset(vars(logging.LogRecord("", 0, "", 0, "", (), None)))
 
 #: `bind_escalation()` 을 하지 않았을 때 상태에서 유도하는 단계. 정본은 `Escalation`(3.8.3)
-#: 이고, 유도하는 것은 `FAILSAFE → F` 하나다(아키텍처 3.1).
+#: 이고, 유도하는 것은 `FAILSAFE → F` 하나다(아키텍처 5.3).
 BASELINE_ESCALATION: dict[str, str] = {"FAILSAFE": "F"}
 DEFAULT_ESCALATION = "L0"
 
@@ -198,7 +198,7 @@ def event_logger(name: str) -> EventLogger:
     return EventLogger(logging.getLogger(name))
 
 
-# ── 샘플링 (ENGINEERING_GUIDE 1.3) ────────────────────────────
+# ── 샘플링 (CONTRIBUTING 4절) ────────────────────────────
 class EdgeTrigger:
     """값이 변할 때만 참을 낸다."""
 

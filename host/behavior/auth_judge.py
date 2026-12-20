@@ -110,7 +110,7 @@ class AuthJudge:
             self._escalation.note_authentication_lost()
 
     def request(self, now_ms: int) -> None:
-        """L2 에 올랐으면 `AUTH_REQUIRED` 를 낸다 (FR-10 · 아키텍처 3.1).
+        """L2 에 올랐으면 `AUTH_REQUIRED` 를 낸다 (FR-10 · 아키텍처 5.3).
 
         이것이 `AUTH_WAIT` 의 유일한 입구라 30초 타이머와 `AUTH_FAILED` 경로가 여기 걸린다.
         전이 가능 여부는 표에 물으므로 이미 `AUTH_WAIT` 면 다시 내지 않는다.

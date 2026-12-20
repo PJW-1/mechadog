@@ -10,7 +10,7 @@
 - `python -m host.runtime --device mechdog-01 --robot-ip 192.168.1.101 --no-vision --dashboard-port 8000`
 - WS 클라이언트는 `ws://127.0.0.1:8000/ws/telemetry` 에 붙어 메시지마다 `telemetry.seq`·`boot_id`·`stale` 을 기록했다.
 - **10 Hz 는 WS 메시지 수가 아니라 `telemetry.seq` 증가 속도로 판정했다** — 서버는 수신이 끊겨도 마지막 값을
-  표시 갱신률로 반복한다(`docs/DASHBOARD.md`).
+  표시 갱신률로 반복한다(`docs/FEATURES.md`).
 
 ## 단계 A — 클라이언트 3개 · 30초 (`ws_step-A_3clients_30s.txt`)
 

@@ -1,6 +1,8 @@
 """공장 쓰러짐 감시: 의심은 후보·VLM, 확정은 정지 규칙 + 같은 프레임의 VLM yes.
 
-불일치·실패·시간초과는 확인 필요 사건이다. PPE 시험에서는 이동·경보 전이를 하지 않는다.
+불일치·실패·시간초과는 확인 필요 사건이다. 규칙이 서지 않아 확정하지 못한 의심도 VLM «예» 가
+`fsm.fall_review_vlm_yes` 번 이상이면 제한 시간에 확인 필요로 남긴다 (ADR-47).
+PPE 시험에서는 이동·경보 전이를 하지 않는다.
 """
 
 from __future__ import annotations
@@ -50,8 +52,14 @@ class FallMonitor:
         self._zone_waiting = zone_waiting
         #: 의심에 든 시각. `None` 이면 의심이 아니다. PPE 판정은 이 동안 보류한다.
         self._since: int | None = None
-        #: 의심 중 VLM yes 진단 횟수. 확정 근거로 사용하지 않는다.
+        #: 의심 중 VLM yes 횟수. 확정 근거로 쓰지 않고, 제한 시간에 «확인 필요» 를 남길지만 정한다.
         self._yes = 0
+        #: 의심 중 마지막 «예» 판독의 프레임 — 제한 시간의 «확인 필요» 기록에 싣는다.
+        self._yes_frame: Any = None
+        #: 이번 의심 중에 교차검증 결과(ADR-47 결정 6)를 남겼나. 남겼으면 제한 시간의 반복 판독
+        #: 기록(결정 7)은 남기지 않는다 — 한 의심에 «확인 필요» 가 둘 생긴다. 규칙 프레임이 섰어도
+        #: 판독을 걸지 못하고 사라졌으면 결과가 없으므로 반복 판독 기록이 대신 남는다.
+        self._cross_recorded = False
         #: 마지막으로 센 «예» — 판독으로 의심에 들었으면 그 판독 — 를 건 시각. 다음 «예» 는
         #: 이것과 `fsm.fall_confirm_gap_ms` 이상 떨어진 프레임이어야 센다.
         self._yes_asked: int | None = None
@@ -62,6 +70,8 @@ class FallMonitor:
         #: 다음 순찰 판독 시각. 순찰이 아니면 `None` 이다.
         self._due: int | None = None
         self._gap_ms = int(fsm["fall_confirm_gap_ms"])
+        #: 확정하지 못한 의심에서 «확인 필요» 를 남길 VLM «예» 횟수 (ADR-47).
+        self._review_yes = int(fsm["fall_review_vlm_yes"])
         self._timeout_ms = int(fsm["fall_suspect_timeout_ms"])
         #: 제한 시간 초과·경보 확인으로 순찰에 돌아간 뒤 다시 의심하지 않는 시간과 끝 시각.
         self._cooldown_ms = int(fsm["fall_resuspect_cooldown_ms"])
@@ -106,6 +116,8 @@ class FallMonitor:
             return
         self._since = now_ms
         self._yes = 0
+        self._yes_frame = None
+        self._cross_recorded = False
         self._yes_asked = yes_asked
         self._confirmed = False
         # 5초 상실은 의심에 든 때부터 센다 — 판독으로만 든 의심에는 검출 시각이 없다.
@@ -117,7 +129,8 @@ class FallMonitor:
         """의심을 끝낼 때를 본다. 틱마다 — 새 프레임이 없어도 — 부른다.
 
         `ALERT`·`TRACK` 을 떠났으면 쿨다운 없이 끝내고, 확정하지 못한 채
-        `fsm.fall_suspect_timeout_ms` 가 지나면 순찰로 돌려보낸다.
+        `fsm.fall_suspect_timeout_ms` 가 지나면 순찰로 돌려보낸다. 그때 의심 중 VLM «예» 가
+        `fsm.fall_review_vlm_yes` 번 이상이었으면 «확인 필요» 를 먼저 남긴다 (ADR-47).
         """
         self.take_cross_reading(now_ms)
         if (
@@ -136,8 +149,40 @@ class FallMonitor:
         if not self._behavior.tracking:
             self._end(now_ms)
         elif not self._confirmed and now_ms - self._since >= self._timeout_ms:
+            # 런타임은 이 틱의 판독 수거보다 먼저 여기를 부른다 — 막 끝난 «예» 를 먼저 센다.
+            self.take_reading(now_ms)
+            if self._confirmed:
+                return  # 그 수거에서 교차검증이 확정했다(`PERSON_DOWN`) — 경보를 풀지 않는다
             LOG.info("fall_suspect_timeout", vlm_yes=self._yes)
+            self._review_repeated_yes(now_ms)
             self.resolve(now_ms)
+
+    def _review_repeated_yes(self, now_ms: int) -> None:
+        """확정하지 못한 의심의 VLM «예» 가 `fsm.fall_review_vlm_yes` 번 이상이면 마지막 «예»
+        판독의 프레임으로 «확인 필요»(`fall_review_required`)를 남긴다. L3 는 올리지 않는다.
+
+        종횡비 규칙이 서지 않는 자세 — 카메라 쪽으로 세로로 누운 사람 — 는 규칙 확정 프레임이
+        생기지 않아 교차검증에 닿지 못한다. 판독이 거듭 «예» 라면 관제가 보게 한다 (ADR-47).
+        """
+        frame = self._yes_frame
+        if self._since is None or frame is None or self._yes < self._review_yes:
+            return
+        # 규칙 프레임이 판독을 기다리기만 하는 중이면 건너뛰지 않는다 — 다음 프레임에서 규칙이
+        # 풀리면 그 대기가 지워져 교차검증 결과도 남지 않는다.
+        if self._cross_recorded or self._cross_pending is not None:
+            return  # 규칙 확정 프레임의 교차검증이 이 의심을 판정했다(곧 판정한다)
+        # `rule_yes` 를 싣지 않는다 — 그 키가 있으면 관제·세션 기록이 교차검증 결과로 읽는다.
+        judgement = {
+            "fallen": False,
+            "vlm": True,
+            "vlm_yes": self._yes,
+            "suspect_ms": now_ms - self._since,
+            "reason": "repeated_vlm_yes",
+            "status": "확인 필요",
+            "test_mode": self._test_mode,
+        }
+        LOG.info("fall_review_repeated_yes", **judgement)
+        self._record("fall_review_required", frame, judgement)
 
     def resolve(self, now_ms: int) -> None:
         """`FALL_RESOLVED` 로 순찰에 돌려보내고 재의심 쿨다운을 건다 — 제한 시간·경보 확인."""
@@ -148,12 +193,14 @@ class FallMonitor:
     def _end(self, now_ms: int) -> None:
         self._since = None
         self._yes = 0
+        self._yes_frame = None
+        self._cross_recorded = False
         self._yes_asked = None
         self._confirmed = False
         self._escalation.note_fall_suspect(False, now_ms)
 
     def take_reading(self, now_ms: int) -> None:
-        """끝난 의심 판독을 줍는다. yes는 의심 진입·유지에만 사용한다.
+        """끝난 의심 판독을 줍는다. yes는 의심 진입·유지와 제한 시간의 «확인 필요» 에만 쓴다.
 
         의심 중에 건 판독이 의심이 끝난 뒤에 오면 버리고, 앞서 센 «예» 와
         `fsm.fall_confirm_gap_ms` 안에 건 «예» 는 세지 않는다 (ADR-42).
@@ -161,7 +208,7 @@ class FallMonitor:
         self.take_cross_reading(now_ms)
         if self._cross_pending is not None or self._pending is None or self._vlm.busy:
             return
-        (asked_ms, _asked, during), self._pending = self._pending, None
+        (asked_ms, asked_frame, during), self._pending = self._pending, None
         reading = self._vlm.take()
         if reading is None:
             return  # 스레드가 죽었다 — 사유는 `vlm_worker_failed` 가 남겼다
@@ -175,6 +222,8 @@ class FallMonitor:
         elif asked_ms >= self._since:
             # «예» 는 대상을 본 것이다 — 박스 없이 판독으로만 보는 동안 5초 상실로 풀지 않는다.
             self._behavior.note_target(now_ms)
+            # 세지 않는 «예» 도 마지막 «예» 판독이다 — «확인 필요» 기록에는 가장 최근 장면을 싣는다.
+            self._yes_frame = asked_frame
             last = self._yes_asked
             if last is not None and asked_ms - last < self._gap_ms:
                 return
@@ -304,6 +353,8 @@ class FallMonitor:
             "reference_reason": getattr(frame, "person_down_reference_reason", "disabled"),
         }
         LOG.info("fall_cross_result", **judgement)
+        if self._since is not None:
+            self._cross_recorded = True
         self._record("person_fallen" if confirmed else "fall_review_required", frame, judgement)
         if confirmed and not self._test_mode:
             self._confirmed = True

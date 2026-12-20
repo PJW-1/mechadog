@@ -111,7 +111,7 @@ const ActionName kActionNames[] = {
 };
 const int kActionNameCount = sizeof(kActionNames) / sizeof(kActionNames[0]);
 
-bool MotionHal::actuators_enabled() const {
+bool MotionHal::actuators_enabled() {
   return MECHADOG_ENABLE_ACTUATORS != 0;
 }
 

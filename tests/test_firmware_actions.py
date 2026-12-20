@@ -3,7 +3,7 @@
 ⚠️ **전선으로는 숫자가 오는데 벤더는 이름으로 찾는다.** `ACTION {id}` 를 받은 펌웨어가
 `id → 이름` 표를 보고 `action_run(이름)` 을 부르므로, 설정과 펌웨어의 표가 어긋나면
 **조용히 다른 동작이 나간다.** 규약과 구현을 골든 픽스처로 묶는 것과 같은 이유다
-(PROTOCOL 6절) — 사람의 규칙 준수에 의존하지 않는다.
+(PROTOCOL 10절) — 사람의 규칙 준수에 의존하지 않는다.
 
 ⚠️ **벤더는 모르는 이름에 오류를 내지 않는다.** `act_run_func` 가 두 목록을 훑고 못
 찾으면 그냥 끝난다. 그래서 오타 하나가 **"조용한 무동작"** 이 되고, 실기에서 *"명령은
@@ -48,7 +48,7 @@ def test_firmware_and_config_agree_on_every_action() -> None:
 
 
 def test_ids_fit_the_protocol_range() -> None:
-    """규약이 `ACTION.id` 를 0~15 로 정해 두었다 (PROTOCOL 2절)."""
+    """규약이 `ACTION.id` 를 0~15 로 정해 두었다 (PROTOCOL 3절)."""
     for action_id in config_table():
         assert 0 <= action_id <= 15, f"ACTION id {action_id} 가 규약 범위 밖"
 

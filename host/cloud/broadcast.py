@@ -36,7 +36,7 @@ LOG = event_logger("mechadog.broadcast")
 DEFAULT_MODEL_PATH = str(repo_path("models/piper/ko_KR-kss-medium.onnx"))
 
 #: 방송은 최근 사건에만 의미가 있다 — 밀리면 오래된 문장을 쌓지 않고 버린다
-#: (제어 루프와 같은 "최신 우선 드롭" 원칙, CONTRIBUTING 7절 ③).
+#: (제어 루프와 같은 "최신 우선 드롭" 원칙, CONTRIBUTING 3절 성능).
 _QUEUE_MAXSIZE = 4
 
 SynthFn = Callable[[str], "tuple[bytes, int]"]

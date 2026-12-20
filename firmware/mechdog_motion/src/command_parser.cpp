@@ -1,7 +1,7 @@
 // WBS 4.1.3 · C++ 명령 파서 구현. 규격과 설계 근거는 command_parser.h 머리말 참조.
 //
 // 규칙 적용 순서는 host/common/protocol.py `CommandDecoder.validate` 를 그대로 따른다.
-// PROTOCOL.md 3절의 ①~⑤ 를 "실행 가능한 순서" 로 편 것이며, 순서가 어긋나면
+// PROTOCOL.md 6절의 ①~⑤ 를 "실행 가능한 순서" 로 편 것이며, 순서가 어긋나면
 // 같은 픽스처에서 두 구현의 판정이 갈린다.
 //
 //   1. JSON 파싱 실패                      → Discard        (규칙 ③)

@@ -57,6 +57,9 @@ class TrackController:
         self._stop_reached = False
         fsm = config["fsm"]
         self._stop_dist_cm = float(fsm["track_stop_dist_cm"])
+        # 쓰러짐 의심 접근은 따로 둔 정지선에서 멈춘다 — 가까이 가면 누운 사람이 화면 밖으로
+        # 나간다 (ADR-15 예외 · ADR-47).
+        self._fall_stop_dist_cm = float(fsm["fall_track_stop_dist_cm"])
         self._aim_timeout_ms = int(fsm["track_aim_timeout_ms"])
         self._stop_ms = 0
         self._deadzone_px = float(fsm["track_deadzone_px"])
@@ -156,7 +159,7 @@ class TrackController:
             (self._stop_height_px and box_height >= self._stop_height_px)
             # 높이 목표가 없으면 추종기는 중앙 대상 앞에서 걷지 않는다 — 거기가 정지선이다.
             or (command.centered and command.step == 0.0)
-            or (self._dist_cm is not None and 0 < self._dist_cm <= self._stop_dist_cm)
+            or (self._dist_cm is not None and 0 < self._dist_cm <= self._stop_dist())
         ):
             self._stop_reached = True
             self._stop_ms = now_ms
@@ -191,6 +194,10 @@ class TrackController:
             self._apply(Event.TARGET_CENTERED if centered else Event.TARGET_OFF_CENTER, now_ms)
         if self._sequence is not None:
             self._sequence.note(step, angle, now_ms)
+
+    def _stop_dist(self) -> float:
+        """지금 접근의 초음파 정지선 — 쓰러짐 의심이면 쓰러짐 접근 값, 아니면 일반 추종 값."""
+        return self._fall_stop_dist_cm if self._fall_suspected() else self._stop_dist_cm
 
     def _spin_angle(self, deviation_px: float) -> float:
         """제자리 회전각. 데드존 안은 0, 그 밖은 두 단계다 — 좌회전 15° 이하가 안 돈다."""

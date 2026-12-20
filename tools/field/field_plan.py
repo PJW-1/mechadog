@@ -15,7 +15,9 @@ STATUSES = ("미측정", "일부 측정", "통과", "실패", "보류")
 
 
 def catalog() -> dict:
-    return json.loads((ROOT / "docs/field_measure_catalog.json").read_text(encoding="utf-8"))
+    return json.loads(
+        (ROOT / "docs/evidence/field_measure_catalog.json").read_text(encoding="utf-8")
+    )
 
 
 def identities() -> dict[str, str]:

@@ -1,11 +1,11 @@
 """구역 순찰 제어 — 계획을 규약 의도로 바꾼다 (FR-7 · Phase 2).
 
 이 파일은 전문을 만들지 않는다 — 전문은 전부 `Commander` 가 만들고 여기서는 의도만
-세운다 (ENGINEERING_GUIDE 2.1 · PROTOCOL.md 6절).
+세운다 (CONTRIBUTING 5절 · PROTOCOL.md 10절).
 
 - 방향 전환은 호(arc) 조향 `MOVE{step, angle}` 이고, 크게 틀어졌을 때만 **제자리 회전**
   `MOVE{0, angle}` 으로 측위 방위를 보며 맞춘다 (ADR-11 개정 2026-10-01).
-- 초음파 근거리 정지는 로봇의 `flags.obstacle` 을 따라가고 판정하지 않는다 (아키텍처 1.2 · ADR-22).
+- 초음파 근거리 정지는 로봇의 `flags.obstacle` 을 따라가고 판정하지 않는다 (아키텍처 2절 · ADR-22).
 - 위험 시 `ESTOP`(래치)을 보내고, 해제는 사람 확인 뒤 텔레메트리 `safety_latched=false` 로 확인한다 (ADR-21).
 - 내부 단계는 FSM 13상태로 사상해 `STATE` 로 내려보낸다 (`FSM_STATE_FOR`).
 - 측위 실패는 `ESTOP` 이 아니라 `LOST` 정지다 — 다음 스캔에서 재측위될 수 있다 (FR-6.6).
@@ -157,7 +157,7 @@ def steering_for(
 
 @dataclass
 class SafetyView:
-    """로봇이 보고한 안전 관측. 호스트는 전압·기울기를 판정하지 않는다 (아키텍처 1.2)."""
+    """로봇이 보고한 안전 관측. 호스트는 전압·기울기를 판정하지 않는다 (아키텍처 2절)."""
 
     latched: bool | None = None
     onboard_state: str = ""
@@ -903,7 +903,7 @@ class PatrolController:
             self.commander.halt()
             self.route.direct_stopped_ms = None
         elif self.safety.obstacle_active:
-            # 온보드가 이미 멈췄다 — 판정을 흉내내지 않고 의도만 정지로 내린다 (아키텍처 1.2).
+            # 온보드가 이미 멈췄다 — 판정을 흉내내지 않고 의도만 정지로 내린다 (아키텍처 2절).
             self.commander.halt()
             self.avoidance.decide(
                 "stop",
@@ -943,7 +943,7 @@ class PatrolController:
             self.commander.halt()
             return
         if self.safety.obstacle_active:
-            # 온보드가 이미 멈췄다 — 판정을 흉내내지 않고 의도만 정지로 내린다 (아키텍처 1.2).
+            # 온보드가 이미 멈췄다 — 판정을 흉내내지 않고 의도만 정지로 내린다 (아키텍처 2절).
             self.commander.halt()
             self.avoidance.decide(
                 "stop",
@@ -982,7 +982,7 @@ class PatrolController:
     def _guard(self, now_ms: int) -> tuple[str, ...]:
         """안전 점검. 단계를 옮기고, 즉시 보낼 전문이 있으면 돌려준다.
 
-        순서가 우선순위다 — 로봇이 보고한 래치가 가장 먼저다 (아키텍처 1.2). 여기서는
+        순서가 우선순위다 — 로봇이 보고한 래치가 가장 먼저다 (아키텍처 2절). 여기서는
         `ESTOP` 을 만들지 않는다(사람이 누른 경우와 `guard_scan` 만 만든다).
         """
         # ① 로봇이 래치를 걸었다고 보고했다 — 우리가 판정하지 않는다
@@ -994,7 +994,7 @@ class PatrolController:
             return ()
 
         # ② 텔레메트리 침묵 — 링크가 끊겼다. 명령 송신은 멈추지 않는다(10Hz 송신이 곧
-        #    하트비트다 · PROTOCOL 1절). 한 건도 받기 전은 두절로 보지 않는다.
+        #    하트비트다 · PROTOCOL 2절). 한 건도 받기 전은 두절로 보지 않는다.
         silent = self.safety.last_seen_ms is not None and (
             now_ms - self.safety.last_seen_ms > self.drive.link_loss_ms
         )

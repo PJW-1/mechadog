@@ -32,3 +32,13 @@ test('cross verification renders yes/no/unknown and delay beside incident eviden
   }
   assert.equal(EVENT_TITLES.fall_review_required,'쓰러짐 확인 필요');
 });
+
+test('repeated VLM yes without a rule frame is shown as its own path, not as cross verification', () => {
+  const evidence=describeEvidence('fall_review_required',{judgement:{fallen:false,vlm:true,vlm_yes:2,
+    suspect_ms:20000,reason:'repeated_vlm_yes',status:'확인 필요',test_mode:false}});
+  const rows=Object.fromEntries(evidence.rows);
+  assert.equal(rows['판정 경로'],'VLM 반복 판독 (규칙 확정 없음)');
+  assert.equal(rows['VLM «예» 횟수'],'2');
+  assert.equal(rows['의심 시간'],'20000 ms');
+  assert.ok(!('교차검증' in rows),'규칙 프레임이 없는데 교차검증 행을 그렸다');
+});

@@ -131,7 +131,7 @@ class IncidentLog:
         )
         judgement["sentence"] = self._speaker.announce(kind, judgement)
         # ⚠️ 판정의 `zone` 은 설정 구역일 때만 사건 구역이다 — `전체`·`GOAL`·`지점 3` 을 그대로
-        # 쓰면 `zones` 표에 자리표 구역이 생긴다 (DATA_MODEL 3.4). 두 경로가 같은 값을 쓴다.
+        # 쓰면 `zones` 표에 자리표 구역이 생긴다 (`host/common/history.py` `incident_from_meta`). 두 경로가 같은 값을 쓴다.
         judged = judgement.get("zone")
         zone_id = judged if isinstance(judged, str) and judged in self._zone_ids else self._zone()
         # ⚠️ **블랙박스가 없어도 이력에는 남긴다** (ADR-46 결정 4) — 사진 없는 사건 행이 된다.
@@ -228,8 +228,11 @@ class IncidentLog:
         elif event_type == "PPE_SETTLED" and (judgement or {}).get("reason") == "경고 횟수 한도":
             self._speaker.play("ppe_unresolved")
         cross_result = judgement is not None and "rule_yes" in judgement
+        # 규칙 프레임 없이 VLM 반복 판독으로 남긴 «확인 필요» 도 쓰러짐 판정이라 같은 길로 보낸다
+        # (ADR-47 결정 7). 세션 기록의 `fall_cross_result` 에는 싣지 않는다 — 교차검증이 아니다.
+        repeated_yes = (judgement or {}).get("reason") == "repeated_vlm_yes"
         if (
-            cross_result
+            (cross_result or repeated_yes)
             and self._dashboard is not None
             and (self.blackbox is None or self._event_publisher is None)
         ):

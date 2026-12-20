@@ -4,7 +4,7 @@
 가 정지로 처리한다.
 
 호스트는 거리를 보고 회피를 시작하지 않는다 — 로봇이 `AVOID` 를 보고했을 때만 «멈춘 뒤
-빠져나오는 법» 을 연다 (아키텍처 1.2). 후진 거리·선회각을 시간으로 바꾸려면
+빠져나오는 법» 을 연다 (아키텍처 2절). 후진 거리·선회각을 시간으로 바꾸려면
 `gait_calibration` 실측 속도가 필요하므로, 실측 전에는 회피 시퀀스를 등록하지 않는다.
 """
 
@@ -36,7 +36,7 @@ class PatrolSequence:
 
     직진 명령에는 개체별 실측 `straight_bias_deg`(순 회전이 0 이 되는 각도)를 얹는다 — 각도
     0 이면 요가 누적돼 휜다. 개루프 보정이라 바닥·배터리가 바뀌면 다시 재야 한다
-    (절차: `docs/measurements/2026-09-18-turn-rate-curve.md` 1절).
+    (절차: `docs/evidence/measurements/2026-09-18-turn-rate-curve.md` 1절).
     """
 
     def __init__(self, step_mm: float, bias_deg: float = 0.0) -> None:

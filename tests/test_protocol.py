@@ -165,7 +165,7 @@ def test_broken_packet_is_discarded_without_refreshing_link(raw: str | bytes) ->
 
 
 def test_unknown_type_is_discarded_with_warning() -> None:
-    """이 규칙이 타입 추가를 하위 호환으로 만든다 (PROTOCOL.md 4절)."""
+    """이 규칙이 타입 추가를 하위 호환으로 만든다 (PROTOCOL.md 9절)."""
     result = p.CommandDecoder().decode('{"seq":1,"ts":1,"type":"FUTURE_CMD","foo":1}')
     assert result.verdict is p.Verdict.DISCARD_WARN
     assert result.warns
@@ -307,7 +307,7 @@ def test_telemetry_accepts_a_freshly_charged_pack() -> None:
 
 
 def test_telemetry_seq_is_tracked_per_device() -> None:
-    """한 카운터로 묶으면 개체끼리 서로의 패킷을 폐기한다 (CONTRIBUTING 1절)."""
+    """한 카운터로 묶으면 개체끼리 서로의 패킷을 폐기한다 (PROTOCOL.md 2절 `device_id` 와 `boot_id`)."""
     decoder = p.TelemetryDecoder()
     encoders = {
         "mechdog-a": p.TelemetryEncoder(
@@ -554,7 +554,7 @@ def test_state_is_backward_compatible_with_older_firmware(
 ) -> None:
     """**STATE 를 모르는 펌웨어가 무시해도 아무것도 깨지지 않아야 한다.**
 
-    additive 변경의 근거가 이것이다 (PROTOCOL.md 4절). 규칙 ④가 미지 타입을
+    additive 변경의 근거가 이것이다 (PROTOCOL.md 9절). 규칙 ④가 미지 타입을
     폐기 + WARN 으로 처리하므로, 호스트가 먼저 보내기 시작해도 기존 동작에
     영향이 없고 펌웨어는 나중에 핸들러를 추가하면 된다.
 
@@ -594,7 +594,7 @@ def test_fsm_states_match_the_transition_table() -> None:
     """
     doc = ROOT / "docs" / "ARCHITECTURE.md"
     body = doc.read_text(encoding="utf-8")
-    table = body[body.index("## 3. 행동 상태 전이표") : body.index("### 3.1 대응 에스컬레이션")]
+    table = body[body.index("### 5.2 행동 상태 전이표") : body.index("### 5.3 대응 에스컬레이션")]
 
     # **표의 1열(현재 상태)과 3열(다음 상태)만 읽는다.**
     # 이전에는 구역 전체에서 대문자 백틱을 긁어모았는데, 그러면 트리거와 설명문의
@@ -727,7 +727,7 @@ def test_telemetry_encoder_rejects_reserved_fields(reserved: str) -> None:
 
 
 def test_telemetry_encoder_still_accepts_additive_extras() -> None:
-    """예약 필드가 아닌 추가 필드는 자유롭게 실을 수 있어야 한다 (PROTOCOL.md 4절)."""
+    """예약 필드가 아닌 추가 필드는 자유롭게 실을 수 있어야 한다 (PROTOCOL.md 9절)."""
     encoder = p.TelemetryEncoder("mechdog-ref", "boot-ref-001", clock=FakeClock())
     msg = encoder.build(**_telemetry_kwargs(), events={"timeout_stops": 3})
     assert msg["events"] == {"timeout_stops": 3}

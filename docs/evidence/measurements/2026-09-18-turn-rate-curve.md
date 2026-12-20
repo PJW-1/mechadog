@@ -13,7 +13,7 @@
 
 > ⚠️ **아래 숫자는 전부 `mechdog-01` 한 대의 것이다.** 비대칭의 출처가 개체별 서보
 > 오프셋이라 **기체마다 방향도 크기도 다르다** — `mechdog-02` 는 직진 편향이 아예
-> **반대쪽**이다(`WBS 2.2.3` ⑦). **복사 금지**([CONTRIBUTING 6절](../../CONTRIBUTING.md)).
+> **반대쪽**이다(`WBS 2.2.3` ⑦). **복사 금지**([CONTRIBUTING 6절](../../../CONTRIBUTING.md)).
 
 ---
 
@@ -78,7 +78,7 @@ python -m host.runtime --device <unit-id> --dashboard-port 8000
 | **−20** | **−4.04** | A | 0.24 |
 | **−28** | **−7.90** | C | 0.25 |
 
-양수 = 반시계 = 좌회전([PROTOCOL 2절](../PROTOCOL.md) 부호 규약).
+양수 = 반시계 = 좌회전([PROTOCOL 2절](../../PROTOCOL.md) 부호 규약).
 
 ### 직진 드리프트 = **좌 +1.87 °/s**
 

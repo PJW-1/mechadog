@@ -1,11 +1,11 @@
 """LiDAR 중계 노드 링크 — ESP32 DevKit → Host PC (UDP).
 
-**정본은 이 파일이 아니라 [docs/PROTOCOL_LIDAR.md](../../docs/PROTOCOL_LIDAR.md) 다.**
+**정본은 이 파일이 아니라 [docs/PROTOCOL.md 8절](../../docs/PROTOCOL.md#8-lidar-링크) 다.**
 `docs/PROTOCOL.md`가 그 문서를 LiDAR 링크의 정본 확장으로 지정한다. 새 링크는
 **추가(additive)** 이므로 기존 제어·텔레메트리 규약은 바꾸지 않는다.
 
 LiDAR 는 중계 MCU 가 UART 를 받아 UDP 로 올리는 세 번째 방향의 링크다 (ADR-6 ·
-아키텍처 2절 LIDAR NODE). 규칙은 텔레메트리 링크의 것을 그대로 쓴다.
+아키텍처 1절 LiDAR 중계 노드). 규칙은 텔레메트리 링크의 것을 그대로 쓴다.
 
     ① 같은 `(device_id, boot_id)` 안에서 `seq` 역전·중복 폐기. 새 `boot_id` 의 `seq=1` 수락
     ② 필수 필드가 하나라도 없으면 폐기
@@ -14,7 +14,7 @@ LiDAR 는 중계 MCU 가 UART 를 받아 UDP 로 올리는 세 번째 방향의 
     ⑤ 타입이 규약과 다르면 폐기 (목록과 대조하기 **전에** 문자열인지 확인한다)
     ⑥ 기형인 점은 그 점만 버리고 스캔은 살린다. 버린 수는 `Scan.dropped` 로 돌려준다
 
-이 모듈은 소켓을 만지지 않는다 (ENGINEERING_GUIDE 2.1). 수신은 `tools/lidar/lidar_slam.py` ·
+이 모듈은 소켓을 만지지 않는다 (CONTRIBUTING 5절). 수신은 `tools/lidar/lidar_slam.py` ·
 `host/telemetry/lidar_feed.py`(런타임) · `tools/ops/patrol_run.py` 가 한다.
 """
 
@@ -42,7 +42,7 @@ LIDAR_TYPES: frozenset[str] = frozenset({"SCAN"})
 #: 필수 필드. `seq` 가 곧 Scan ID 다 (부팅 안에서 단조 증가).
 SCAN_REQUIRED: tuple[str, ...] = ("seq", "ts", "type", "device_id", "boot_id", "points")
 
-#: 전선 위의 점 `[angle_deg, dist_mm, quality?]` — LD19 UART 단위 그대로다 (PROTOCOL.md 2절).
+#: 전선 위의 점 `[angle_deg, dist_mm, quality?]` — LD19 UART 단위 그대로다 (PROTOCOL.md 8절).
 POINT_MIN_LEN: int = 2
 POINT_MAX_LEN: int = 3
 
